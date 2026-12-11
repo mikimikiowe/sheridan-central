@@ -31,6 +31,10 @@ export function setRegistered(id, on) {
 export function setUser(id) {
     state.userId = id; state.me = null; state.unread = 0; state.newReplies = 0;
     write('userId', id || '');
+    // Signing out: drop the copies kept for offline use, so the next person on this device can't see them
+    if (!id && 'caches' in window) {
+        caches.keys().then(names => names.filter(n => n.startsWith('api-')).forEach(n => caches.delete(n))).catch(() => {});
+    }
 }
 
 // Is there an earlier page of this app to go back to? Ask the browser itself when it can tell us

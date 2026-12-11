@@ -2,14 +2,20 @@
 import { state } from './state.js';
 
 async function request(path, options = {}) {
-    const response = await fetch(`/api${path}`, {
-        ...options,
-        headers: {
-            'Content-Type': 'application/json',
-            ...(state.userId ? { 'X-User-Id': state.userId } : {}),
-            ...options.headers,
-        },
-    });
+    let response;
+    try {
+        response = await fetch(`/api${path}`, {
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...(state.userId ? { 'X-User-Id': state.userId } : {}),
+                ...options.headers,
+            },
+        });
+    } catch {
+        // fetch only throws when the request never reached the server (offline, server down)
+        throw new Error("You're offline. Check your connection and try again.");
+    }
     if (response.status === 204) return null;
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error || 'Something went wrong. Please try again.');

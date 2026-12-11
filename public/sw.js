@@ -4,10 +4,10 @@
 //   - Pages (the app shell):      network first, cached copy if offline
 //   - Our own JS/CSS/icons:       show the cached copy now, refresh it in the background
 //   - Google Fonts:               same as above
-//   - GET /api/events*, /api/sources: network first, last copy if offline
-//                                 (kept separately for each signed-in user, because
-//                                  events include "is it saved" for that user)
-//   - Everything else under /api (me, saves, comments, activity, notifications) and every
+//   - GET /api/events*, /api/sources, /api/me, /api/me/saves, /api/me/activity,
+//     /api/me/subscriptions: network first, last copy if offline
+//                                 (kept separately for each signed-in user, and cleared on sign out)
+//   - Everything else under /api (comments, notifications) and every
 //     POST/PUT/PATCH/DELETE: never cached, always goes to the network.
 //
 // Bump VERSION when you change the SHELL list so old caches get cleaned up.
@@ -49,8 +49,10 @@ const SHELL = [
     '/icons/apple-touch-icon.png',
 ];
 
-// Public event data that is safe to keep for offline use
-const CACHEABLE_API = /^\/api\/(events|sources)(\/|$)/;
+// Event data plus the signed-in student's own saved events, activity, profile and subscriptions.
+// All of it is stored per user (see apiNetworkFirst). Notifications and anything that changes
+// data are left out on purpose.
+const CACHEABLE_API = /^\/api\/((events|sources)(\/|$)|me(\/(saves|activity|subscriptions))?\/?$)/;
 
 self.addEventListener('install', (event) => {
     event.waitUntil(
