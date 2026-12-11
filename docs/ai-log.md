@@ -93,3 +93,19 @@ A running record of what was asked of Claude Code, what it produced, and what th
 
 ## Vercel import trouble
 - Vercel's import page detected the scraper (`collector/requirements.txt`) as a second app and offered a multi-service import. Moved that file to `scripts/collector-requirements.txt` and pointed the daily workflow at it, so the repo has no Python manifest for Vercel to find. The scraper and workflow still work (dry run and YAML checked). Whether this clears the import page has not been confirmed yet.
+
+## React migration, Step 0: Playwright parity suite and baseline screenshots
+- **Asked:** start Step 0 of `sheridan-central-react-plan.md`: a Playwright suite against the current app, plus baseline screenshots of every screen at 360 and 430 px.
+- **Claude produced:**
+  - Branch `react-migration`. `@playwright/test` as a dev dependency. Config in `web/playwright.config.js`, specs in `web/tests/e2e/`, baselines in `web/tests/baseline/` (24 images: 12 screens at 2 widths).
+  - 65 tests (41 behaviour specs and 24 screenshot comparisons) covering sign in/out, tab bar, `X-User-Id` header, feed filters (open/close, chips, Clear all, survive leaving and returning, scroll restore), event page (Register, one-line buttons, error page), Save (card, event page, rollback on server error, Saved remove with Undo, Clear past events), Back rules (refresh then Back, Back from Saved, direct link fallback, Settings/Subscribed, closing the discussion), the Round 5 tap-area check, discussion create/reply/edit/delete with confirm dialog, Esc and focus trap, failed post, Activity, Notifications, Profile, Settings, Subscribed, and offline open + sign-out cache clearing.
+  - The same specs are meant to run against the React app: `BASE_URL=http://localhost:5173 npx playwright test` (use a production build for `offline.spec.js`).
+- **Checked:** all pass against the old app on :3000 (one spec is flaky, see below). Baselines were retaken, then the suite passed again against them.
+- **Safety:** `.env` points at the `sheridan_events` database, which looks like the live one. The specs create and delete comments and saves, so the test server is always started with `MONGODB_DB=sheridan_events_dev` (seeded with `npm run seed` into that database only; `sheridan_events` was only read, to compare counts). It never reuses an already-running server. **Running with `BASE_URL` set to a Vercel preview uses that deployment's database, which is probably the live one. Do not do that without a `_dev` database for the preview (Step 6).**
+- **Difference found in the old code:** signing out calls `setUser(null)`, which starts deleting the `api-*` caches without waiting, and then `location.reload()` runs straight away. About 1 run in 6 the reload cuts the delete off and the cached events, profile and activity of the signed-out student stay on the device. The old app is the spec, so the test retries on the old app only. In React, sign-out must `await` the cache delete before navigating, and `offline.spec.js` must pass every time there.
+- **Other notes for later steps:**
+  - A missing `userId` in localStorage means the default student `u_srivera`; only an empty string means signed out. React must keep this.
+  - Deleting a comment that has replies turns its replies into top-level comments (the old code treats a reply with a missing parent as top-level).
+  - There was no earlier browser script in the repo (the 83-check script from the log was never committed), so these specs are new, not a copy.
+  - The `feed` and `discussion` baselines depend on `data/events.json` and the seeded comments. They will need retaking (against the old app) when the daily scrape changes the first events. Relative times are masked.
+- **Student to check:** whether these specs cover what you care about (this is the Step 0 stop point). Look through `web/tests/baseline/` to see that the screenshots show the screens as you expect.
