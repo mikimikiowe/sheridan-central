@@ -144,4 +144,11 @@ A running record of what was asked of Claude Code, what it produced, and what th
 - **Checked:** against the production build (`BASE_URL=http://localhost:4173`) the whole suite passes, including both offline specs (open offline after one visit; sign-out clears `api-*`, repeated 4 times with no flakiness) and the 24 screenshot comparisons. The offline and PWA specs run only on the production build because the worker is not registered in the dev server.
 - **Difference from the plan:** the plan says "Lighthouse PWA install check". Lighthouse no longer has a PWA category, so the check uses Chrome's own installability test (`Page.getInstallabilityErrors`, which must be empty) plus the manifest values.
 - **Not checked yet (needs a real phone):** install on Android Chrome and iOS Safari, and a real offline open from the installed app. The plan lists these in Step 5; they cannot be run here.
-- **Student to check:** `npm run build:web` then `npm --prefix web run preview` and open http://localhost:4173 (with the API running). Install it, switch on airplane mode, open it again, then sign out and confirm the data is gone.
+- **Student to check:** `npm run build` then `npm --prefix web run preview` and open http://localhost:4173 (with the API running). Install it, switch on airplane mode, open it again, then sign out and confirm the data is gone.
+
+## Step 6 (prepared, not deployed): switch the deploy to `web/dist`
+- **Asked:** Prepare the deploy switch from the React plan, without deploying or deleting `public/`.
+- **Claude produced:** `build:web` renamed to `build` (root `package.json`). `vercel.json` now has `buildCommand: npm run build` and `outputDirectory: web/dist`; the `/sw.js` no-cache header and manifest content-type header are unchanged (same paths in the new output). `api/index.js` serves `web/dist` when it has been built, otherwise falls back to `public/` (the only edit under `api/`, which the plan asks for).
+- **Checked:** `npm run build` succeeds; the Express server on a spare port serves the React `index.html` (hashed assets) and `/sw.js` with 200.
+- **Still to do (needs the student):** use a database other than the live one for the Vercel preview, run the full Playwright suite against the preview URL (`BASE_URL=<preview>`), check install/offline on a real phone, merge, then delete `public/js` and the old CSS.
+- **Student to check:** the preview deployment looks and behaves like the old app. Once the preview is on the new build, a deploy of `main` will switch production, so merge only when happy.

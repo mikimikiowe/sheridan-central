@@ -11,7 +11,7 @@
     "test:e2e": "playwright test -c web",
     "dev:web": "npm --prefix web run dev",
     "dev:all": "concurrently -n api,web -c blue,green \"npm run dev\" \"npm run dev:web\"",
-    "build:web": "npm --prefix web install && npm --prefix web run build"
+    "build": "npm --prefix web install && npm --prefix web run build"
   },
   "author": "Mikaela and Rita",
   "license": "MIT",

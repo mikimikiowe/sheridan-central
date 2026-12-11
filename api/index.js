@@ -1,5 +1,5 @@
 import express from 'express';
-import { readFileSync, statSync } from 'fs';
+import { existsSync, readFileSync, statSync } from 'fs';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 import { commentsRouter } from '../lib/comments.js';
@@ -220,8 +220,12 @@ app.use((req, res, next) => {
 app.use(express.json({ limit: '10kb' }));
 
 
-// Serve the front-end from public/ (only that folder is exposed, not the rest of the repo)
-app.use(express.static(join(dirname(fileURLToPath(import.meta.url)), '..', 'public')));
+// Serve the front-end (only that folder is exposed, not the rest of the repo).
+// The React build in web/dist is used when it exists (run `npm run build` first);
+// otherwise fall back to the old public/ app.
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const WEB_DIST = join(ROOT, 'web', 'dist');
+app.use(express.static(existsSync(join(WEB_DIST, 'index.html')) ? WEB_DIST : join(ROOT, 'public')));
 
 // ---------- endpoints ----------
 

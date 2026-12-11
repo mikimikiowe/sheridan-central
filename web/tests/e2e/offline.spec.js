@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { signedIn, gotoEvents } from './helpers.js';
 
 // The old app registers its service worker on any host. The React app only does so in a production build
-// (npm run build:web && npm run preview:web), so run this spec against that, not the Vite dev server.
+// (npm run build && npm run preview:web), so run this spec against that, not the Vite dev server.
 
 async function waitForController(page) {
     await page.waitForFunction(() => navigator.serviceWorker?.controller, null, { timeout: 15_000 }).catch(async () => {
