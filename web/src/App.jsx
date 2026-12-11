@@ -7,6 +7,7 @@ import { nav, trackRoute } from './state/nav.js';
 import SignIn from './screens/SignIn.jsx';
 import Feed from './screens/Feed.jsx';
 import Detail from './screens/Detail.jsx';
+import Saved from './screens/Saved.jsx';
 
 // The frame around every screen: the page area, the tab bar and the layer for the sheet / panels.
 function Layout() {
@@ -41,6 +42,7 @@ function Layout() {
                         <Route path="/" element={<Navigate to="/events" replace />} />
                         <Route path="/events" element={<Feed />} />
                         <Route path="/event/:id" element={<Detail />} />
+                        <Route path="/saved" element={<Saved />} />
                         <Route path="*" element={<Navigate to="/events" replace />} />
                     </Routes>
                 ) : <SignIn />}
