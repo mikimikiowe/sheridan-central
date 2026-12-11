@@ -132,3 +132,16 @@ A running record of what was asked of Claude Code, what it produced, and what th
 - **Test fixes:** the `X-User-Id` spec matched Vite's `/src/api/...` module URLs, so it now checks the request path. I have not re-run the old-app side of that spec because the old suite will not start while a server is already on :3000 (on purpose, so tests can never reuse a server that points at the live database).
 - **Process note:** the plan says to stop after the Feed and Detail screens for a first look. I wrote all the screens before stopping, so please look at everything now.
 - **Student to check:** run `npm run dev:all`, open http://localhost:5173 and click through every screen on your phone size. Compare with http://localhost:3000.
+
+## React migration, Step 5: PWA
+- **Asked:** Step 5 of the React plan: `vite-plugin-pwa` with `injectManifest`, keep the per-user API cache rules, clear them on sign-out, remove the old caches.
+- **Claude produced:**
+  - `web/src/sw.js`: Workbox `precacheAndRoute(self.__WB_MANIFEST)` replaces the hand-kept `SHELL` list (Vite's hashed files), every page address opens the saved `index.html`, and the old rules are kept as they were (per-user network-first for `/api/events*`, `/api/sources`, `/api/me`, `/api/me/saves|activity|subscriptions`; stale-while-revalidate for Google Fonts; comments, notifications and all writes never cached).
+  - Cache version bumped (`api-v2`); on activate the old `shell-v1` and `api-v1` caches are deleted, so installed users don't keep the old app. The new worker is served from the same `/sw.js`, so it replaces the old one in place.
+  - `registerSW` (from `virtual:pwa-register`) in `main.jsx`, production builds only. `skipWaiting` and `clientsClaim` mean a new version takes over on the next load, so I did not add the optional "Update available" toast.
+  - The manifest is still `public/manifest.webmanifest`, copied unchanged (the plugin's own manifest is off).
+  - New `pwa.spec.js` (installability, old caches removed, shell precached with hashed files).
+- **Checked:** against the production build (`BASE_URL=http://localhost:4173`) the whole suite passes, including both offline specs (open offline after one visit; sign-out clears `api-*`, repeated 4 times with no flakiness) and the 24 screenshot comparisons. The offline and PWA specs run only on the production build because the worker is not registered in the dev server.
+- **Difference from the plan:** the plan says "Lighthouse PWA install check". Lighthouse no longer has a PWA category, so the check uses Chrome's own installability test (`Page.getInstallabilityErrors`, which must be empty) plus the manifest values.
+- **Not checked yet (needs a real phone):** install on Android Chrome and iOS Safari, and a real offline open from the installed app. The plan lists these in Step 5; they cannot be run here.
+- **Student to check:** `npm run build:web` then `npm --prefix web run preview` and open http://localhost:4173 (with the API running). Install it, switch on airplane mode, open it again, then sign out and confirm the data is gone.
