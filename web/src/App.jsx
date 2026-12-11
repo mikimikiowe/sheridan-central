@@ -5,6 +5,7 @@ import TabBar from './components/TabBar.jsx';
 import { useUser } from './state/UserContext.jsx';
 import { nav, trackRoute } from './state/nav.js';
 import SignIn from './screens/SignIn.jsx';
+import Feed from './screens/Feed.jsx';
 
 // The frame around every screen: the page area, the tab bar and the layer for the sheet / panels.
 function Layout() {
@@ -37,6 +38,7 @@ function Layout() {
                 {userId ? (
                     <Routes>
                         <Route path="/" element={<Navigate to="/events" replace />} />
+                        <Route path="/events" element={<Feed />} />
                         <Route path="*" element={<Navigate to="/events" replace />} />
                     </Routes>
                 ) : <SignIn />}
