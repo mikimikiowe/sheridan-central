@@ -16,7 +16,7 @@ test('signed out: shows the demo picker and no tab bar; picking a student opens 
 test('API calls carry X-User-Id', async ({ page }) => {
     await signedIn(page);
     const seen = [];
-    page.on('request', r => { if (r.url().includes('/api/') && !r.url().endsWith('/api/users')) seen.push(r.headers()['x-user-id']); });
+    page.on('request', r => { if (new URL(r.url()).pathname.startsWith('/api/') && !r.url().endsWith('/api/users')) seen.push(r.headers()['x-user-id']); });
     await gotoEvents(page);
     await page.waitForLoadState('networkidle');
     expect(seen.length).toBeGreaterThan(0);

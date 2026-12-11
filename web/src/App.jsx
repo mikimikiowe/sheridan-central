@@ -1,0 +1,49 @@
+import { useEffect, useRef } from 'react';
+import { Navigate, Route, Routes, useLocation } from 'react-router';
+import { useQueryClient } from '@tanstack/react-query';
+import TabBar from './components/TabBar.jsx';
+import { useUser } from './state/UserContext.jsx';
+import { nav, trackRoute } from './state/nav.js';
+
+// The frame around every screen: the page area, the tab bar and the layer for the sheet / panels.
+function Layout() {
+    const { userId } = useUser();
+    const { pathname } = useLocation();
+    const queryClient = useQueryClient();
+    const firstRoute = useRef(true);
+
+    trackRoute(pathname); // before children render, so Back rules always see the current "came from"
+
+    // The browser's own scroll restoration is off; we restore it ourselves (see useScrollRestore)
+    useEffect(() => {
+        if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+        const onScroll = () => { if (nav.current) nav.scroll[nav.current] = window.scrollY; };
+        window.addEventListener('scroll', onScroll, { passive: true });
+        return () => window.removeEventListener('scroll', onScroll);
+    }, []);
+
+    // The pink dots: refresh unread notifications and new replies whenever you move to another screen
+    useEffect(() => {
+        if (firstRoute.current) { firstRoute.current = false; return; }
+        if (!userId) return;
+        queryClient.invalidateQueries({ queryKey: ['notifications', userId] });
+        queryClient.invalidateQueries({ queryKey: ['activity', userId] });
+    }, [pathname, userId, queryClient]);
+
+    return (
+        <div className="frame">
+            <main id="app" aria-live="polite">
+                {userId ? (
+                    <Routes>
+                        <Route path="/" element={<Navigate to="/events" replace />} />
+                        <Route path="*" element={<Navigate to="/events" replace />} />
+                    </Routes>
+                ) : null}
+            </main>
+            <TabBar />
+            <div id="overlay-root" />
+        </div>
+    );
+}
+
+export default Layout;

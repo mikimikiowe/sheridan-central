@@ -1,12 +1,31 @@
 // Parity tests: the same specs run against the OLD app (public/, port 3000) and the NEW React app.
 //   npx playwright test                         -> old app, started here against the DEV database
-//   BASE_URL=http://localhost:5173 npx playwright test   -> React app (start it yourself: npm run dev:web)
+//   BASE_URL=http://localhost:5173 npx playwright test   -> React app (dev server, started here with a test API)
+//   BASE_URL=http://localhost:4173 npx playwright test   -> React app, production build (needed for offline.spec.js)
 //   BASE_URL=https://<preview>.vercel.app ...   -> a deployed preview (WARNING: uses that deployment's database)
 //   npx playwright test --update-snapshots      -> retake the screenshot baselines (old app only)
 import { defineConfig, devices } from '@playwright/test';
 
 const baseURL = process.env.BASE_URL || 'http://localhost:3000';
-const startOldApp = baseURL === 'http://localhost:3000';
+const isOld = baseURL === 'http://localhost:3000';
+const isDev = baseURL === 'http://localhost:5173';
+const isPreview = baseURL === 'http://localhost:4173';
+
+// Writing tests (save, comments) must never touch the real database, so every local server is started here
+// against the _dev database, and an already-running server is never reused.
+const devDb = { MONGODB_DB: 'sheridan_events_dev' };
+const testApi = (port) => ({
+    command: 'node --env-file=../.env ../server.js',
+    url: `http://localhost:${port}/api/events`,
+    reuseExistingServer: false,
+    env: { ...devDb, PORT: String(port) },
+    timeout: 30_000,
+});
+// The React app talks to a test API on :3001 (the old app serves its own API on :3000)
+const servers = isOld ? [testApi(3000)]
+    : isDev ? [testApi(3001), { command: 'npx vite', url: baseURL, reuseExistingServer: false, env: { API_URL: 'http://localhost:3001' }, timeout: 30_000 }]
+    : isPreview ? [testApi(3001), { command: 'npx vite build && npx vite preview', url: baseURL, reuseExistingServer: false, env: { API_URL: 'http://localhost:3001' }, timeout: 60_000 }]
+    : [];
 
 export default defineConfig({
     testDir: './tests/e2e',
@@ -17,15 +36,6 @@ export default defineConfig({
     retries: 0,
     reporter: [['list']],
     use: { baseURL, trace: 'retain-on-failure', ...devices['Pixel 7'], viewport: { width: 390, height: 844 } },
-    expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.02, animations: 'disabled' } },
-    // Writing tests (save, comments) must never touch the real database, so the local server is
-    // always started here against the _dev database and an already-running server is never reused.
-    webServer: startOldApp ? {
-        command: 'node --env-file=../.env ../server.js',
-        cwd: '.',
-        url: 'http://localhost:3000/api/events',
-        reuseExistingServer: false,
-        env: { MONGODB_DB: 'sheridan_events_dev', PORT: '3000' },
-        timeout: 30_000,
-    } : undefined,
+    expect: { toHaveScreenshot: { maxDiffPixelRatio: Number(process.env.PIXEL_RATIO ?? 0.02), animations: 'disabled' } },
+    webServer: servers.length ? servers : undefined,
 });
