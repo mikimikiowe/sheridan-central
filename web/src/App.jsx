@@ -7,6 +7,7 @@ import { nav, trackRoute } from './state/nav.js';
 import SignIn from './screens/SignIn.jsx';
 import Feed from './screens/Feed.jsx';
 import Detail from './screens/Detail.jsx';
+import DiscussionSheet from './screens/DiscussionSheet.jsx';
 import Saved from './screens/Saved.jsx';
 import Activity from './screens/Activity.jsx';
 import Profile from './screens/Profile.jsx';
@@ -45,7 +46,9 @@ function Layout() {
                     <Routes>
                         <Route path="/" element={<Navigate to="/events" replace />} />
                         <Route path="/events" element={<Feed />} />
-                        <Route path="/event/:id" element={<Detail />} />
+                        <Route path="/event/:id" element={<Detail />}>
+                            <Route path="discussion" element={<DiscussionSheet />} />
+                        </Route>
                         <Route path="/saved" element={<Saved />} />
                         <Route path="/activity" element={<Activity />} />
                         <Route path="/profile" element={<Profile />} />
