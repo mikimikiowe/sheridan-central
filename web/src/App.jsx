@@ -8,6 +8,9 @@ import SignIn from './screens/SignIn.jsx';
 import Feed from './screens/Feed.jsx';
 import Detail from './screens/Detail.jsx';
 import Saved from './screens/Saved.jsx';
+import Profile from './screens/Profile.jsx';
+import Settings from './screens/Settings.jsx';
+import Subscribed from './screens/Subscribed.jsx';
 
 // The frame around every screen: the page area, the tab bar and the layer for the sheet / panels.
 function Layout() {
@@ -43,6 +46,9 @@ function Layout() {
                         <Route path="/events" element={<Feed />} />
                         <Route path="/event/:id" element={<Detail />} />
                         <Route path="/saved" element={<Saved />} />
+                        <Route path="/profile" element={<Profile />} />
+                        <Route path="/profile/settings" element={<Settings />} />
+                        <Route path="/profile/subscribed" element={<Subscribed />} />
                         <Route path="*" element={<Navigate to="/events" replace />} />
                     </Routes>
                 ) : <SignIn />}
