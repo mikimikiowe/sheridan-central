@@ -8,6 +8,7 @@ import SignIn from './screens/SignIn.jsx';
 import Feed from './screens/Feed.jsx';
 import Detail from './screens/Detail.jsx';
 import Saved from './screens/Saved.jsx';
+import Activity from './screens/Activity.jsx';
 import Profile from './screens/Profile.jsx';
 import Settings from './screens/Settings.jsx';
 import Subscribed from './screens/Subscribed.jsx';
@@ -46,6 +47,7 @@ function Layout() {
                         <Route path="/events" element={<Feed />} />
                         <Route path="/event/:id" element={<Detail />} />
                         <Route path="/saved" element={<Saved />} />
+                        <Route path="/activity" element={<Activity />} />
                         <Route path="/profile" element={<Profile />} />
                         <Route path="/profile/settings" element={<Settings />} />
                         <Route path="/profile/subscribed" element={<Subscribed />} />
