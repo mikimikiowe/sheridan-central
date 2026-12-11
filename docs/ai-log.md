@@ -109,3 +109,10 @@ A running record of what was asked of Claude Code, what it produced, and what th
   - There was no earlier browser script in the repo (the 83-check script from the log was never committed), so these specs are new, not a copy.
   - The `feed` and `discussion` baselines depend on `data/events.json` and the seeded comments. They will need retaking (against the old app) when the daily scrape changes the first events. Relative times are masked.
 - **Student to check:** whether these specs cover what you care about (this is the Step 0 stop point). Look through `web/tests/baseline/` to see that the screenshots show the screens as you expect.
+
+## React migration, Step 1: scaffold
+- **Asked:** Step 1 of the React plan.
+- **Claude produced:** `web/` as its own Vite 8 + React 19 project (own `package.json`; react-router 8.5, @tanstack/react-query 5.108; `vite-plugin-pwa` is added in Step 5 when it is first used). Proxy `/api` to `localhost:3000`. Copied unchanged: the CSS (`web/src/styles/`), `format.js` (`web/src/lib/`), the icons and `manifest.webmanifest` (`web/public/`). `index.html` keeps the meta tags and fonts; the CSS is imported from `main.jsx`. Root scripts: `dev:web`, `dev:all` (API + Vite together), `build:web`.
+- **Difference from the plan:** the root build script is called `build:web`, not `build`. A root `build` script would make Vercel run it on preview deploys of this branch while the old `public/` app is still what is served. It becomes `build` in Step 6.
+- **Checked:** `npm run dev:web` serves an empty React page on http://localhost:5173, `/api/events` works through the proxy, and `vite build` succeeds.
+- **Student to check:** run `npm run dev:all` and open http://localhost:5173 (blank page is expected).
