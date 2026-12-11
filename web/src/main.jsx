@@ -7,6 +7,7 @@ import './styles/app.css';
 import App from './App.jsx';
 import { UserProvider } from './state/UserContext.jsx';
 import { ToastProvider } from './components/Toast.jsx';
+import { ConfirmProvider } from './components/ConfirmDialog.jsx';
 
 // Failed requests show the error screen with a Retry button straight away (as before), so no automatic retries.
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -17,7 +18,9 @@ createRoot(document.getElementById('root')).render(
             <HashRouter>
                 <UserProvider>
                     <ToastProvider>
-                        <App />
+                        <ConfirmProvider>
+                            <App />
+                        </ConfirmProvider>
                     </ToastProvider>
                 </UserProvider>
             </HashRouter>
