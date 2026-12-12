@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import TabBar from './components/TabBar.jsx';
 import RequireSignIn from './components/RequireSignIn.jsx';
 import ProfileGate from './components/ProfileGate.jsx';
+import { useToast } from './components/Toast.jsx';
 import { useUser } from './state/UserContext.jsx';
 import { loginReturn } from './state/auth.js';
 import { nav, trackRoute } from './state/nav.js';
@@ -28,6 +29,10 @@ function Layout() {
     const { userId, canBrowse, ready } = useUser();
     const { pathname } = useLocation();
     const queryClient = useQueryClient();
+    const showToast = useToast();
+    useEffect(() => { // a refused sign-in (see main.jsx): say why, once
+        if (loginReturn.error) { showToast(loginReturn.error, { duration: 8000 }); loginReturn.error = null; }
+    }, [showToast]);
     const firstRoute = useRef(true);
 
     trackRoute(pathname); // before children render, so Back rules always see the current "came from"

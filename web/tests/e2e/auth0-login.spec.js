@@ -74,7 +74,13 @@ test.describe('with a Sheridan test account', () => {
         await page.goto('/#/profile'); // Events is public and has no Sign in button; Profile is locked when signed out
         await expect(page.getByRole('button', { name: 'Sign in', exact: true }).first()).toBeVisible();
         expect(await has()).toBe(false);
-        expect((await page.evaluate(() => caches.keys())).filter(n => n.startsWith('api-')).length).toBe(0);
+        // The service worker may keep the PUBLIC events list (production build). Nothing signed-in (/api/me...) may remain.
+        const signedInCopies = await page.evaluate(async () => {
+            const found = [];
+            for (const name of await caches.keys()) for (const req of await (await caches.open(name)).keys()) if (/\/api\/me/.test(req.url)) found.push(req.url);
+            return found;
+        });
+        expect(signedInCopies).toEqual([]);
     });
 });
 

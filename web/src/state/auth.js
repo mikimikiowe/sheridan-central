@@ -7,4 +7,4 @@ export const demoPickerEnabled = () => !authEnabled() || import.meta.env.VITE_DE
 
 // Where to go after Auth0 sends the person back (/?code=...). main.jsx sets it; the "/" route in App.jsx uses it once.
 // (Setting window.location.hash directly loses a race with the "/" -> "/events" redirect.)
-export const loginReturn = { to: null };
+export const loginReturn = { to: null, error: null };

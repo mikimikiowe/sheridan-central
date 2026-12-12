@@ -22,6 +22,14 @@ function onRedirectCallback(appState) {
     loginReturn.to = appState?.returnTo || null;
 }
 
+// Auth0 sends a refused sign-in back as /?error=access_denied&error_description=... (e.g. not a Sheridan email).
+// Keep its message for a toast (see App.jsx) and clean the address, so the person is told why instead of silently landing on Events.
+const back = new URLSearchParams(window.location.search);
+if (back.get('error')) {
+    loginReturn.error = back.get('error_description') || 'Sign in did not work. Please try again.';
+    window.history.replaceState({}, document.title, window.location.pathname + window.location.hash);
+}
+
 // Real Auth0 sign-in only when configured; otherwise the demo sign-in, as before
 const Auth = ({ children }) => authEnabled() ? (
     <Auth0Provider
