@@ -6,7 +6,11 @@
 //   npx playwright test --update-snapshots      -> retake the screenshot baselines (old app only)
 import { defineConfig, devices } from '@playwright/test';
 
+try { process.loadEnvFile(new URL('../.env', import.meta.url)); } catch {} // VERCEL_BYPASS for deployed previews
+
+
 const baseURL = process.env.BASE_URL || 'http://localhost:3000';
+const isVercel = /\.vercel\.app/.test(baseURL);
 const isOld = baseURL === 'http://localhost:3000';
 const isDev = baseURL === 'http://localhost:5173';
 const isPreview = baseURL === 'http://localhost:4173';
@@ -31,11 +35,12 @@ export default defineConfig({
     testDir: './tests/e2e',
     // Screenshot baselines live next to the specs, not in per-spec folders
     snapshotPathTemplate: '{testDir}/../baseline/{arg}{ext}',
+    globalSetup: isVercel ? './tests/vercel-bypass.setup.js' : undefined,
     fullyParallel: false,
     workers: 1, // the specs share one demo database
     retries: 0,
     reporter: [['list']],
-    use: { baseURL, trace: 'retain-on-failure', ...devices['Pixel 7'], viewport: { width: 390, height: 844 } },
+    use: { baseURL, ...(isVercel ? { storageState: 'test-results/vercel-state.json' } : {}), trace: 'retain-on-failure', ...devices['Pixel 7'], viewport: { width: 390, height: 844 } },
     expect: { toHaveScreenshot: { maxDiffPixelRatio: Number(process.env.PIXEL_RATIO ?? 0.02), animations: 'disabled' } },
     webServer: servers.length ? servers : undefined,
 });

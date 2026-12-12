@@ -152,3 +152,9 @@ A running record of what was asked of Claude Code, what it produced, and what th
 - **Checked:** `npm run build` succeeds; the Express server on a spare port serves the React `index.html` (hashed assets) and `/sw.js` with 200.
 - **Still to do (needs the student):** use a database other than the live one for the Vercel preview, run the full Playwright suite against the preview URL (`BASE_URL=<preview>`), check install/offline on a real phone, merge, then delete `public/js` and the old CSS.
 - **Student to check:** the preview deployment looks and behaves like the old app. Once the preview is on the new build, a deploy of `main` will switch production, so merge only when happy.
+
+## Step 6: preview checks (found a deploy bug)
+- **Asked:** Run the full Playwright suite on the Vercel preview.
+- **Claude produced:** `web/tests/vercel-bypass.setup.js` (gets a Vercel protection-bypass cookie from `VERCEL_BYPASS` in `.env` when `BASE_URL` is a `*.vercel.app` address) and a small change to `web/playwright.config.js` to use it. `.vercelignore` with `/public`.
+- **Checked:** the preview first had no `MONGODB_DB` of its own and read the live database (found with a marker-user check: a user that exists only in `sheridan_events_dev` was unknown to the preview). Fixed by adding a Preview-only `MONGODB_DB=sheridan_events_dev` in Vercel; the same check then passed. First full run on the preview: 67 pass, 2 PWA specs fail. Cause: Vercel merged the repo-root `public/` into the output, so the OLD `public/sw.js` and `public/js/` were served over the React build. `.vercelignore` stops that.
+- **Student to check:** after the new preview is built, `/sw.js` should start with Workbox code, not "// Service worker: makes Sheridan Central open offline".
