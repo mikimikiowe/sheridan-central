@@ -3,6 +3,8 @@
 //   BASE_URL=http://localhost:5173 npx playwright test   -> React app (dev server, started here with a test API)
 //   BASE_URL=http://localhost:4173 npx playwright test   -> React app, production build (needed for offline.spec.js)
 //   BASE_URL=https://<preview>.vercel.app ...   -> a deployed preview (WARNING: uses that deployment's database)
+//   BASE_URL=http://localhost:5174 npx playwright test -> real-sign-in screens against a FAKE Auth0 tenant (signed-out browsing, locked screens, login redirect)
+//   AUTH0_TEST_USER=... AUTH0_TEST_PASSWORD=... BASE_URL=http://localhost:5173 npx playwright test auth0-login -> real login (needs web/.env filled in)
 //   npx playwright test --update-snapshots      -> retake the screenshot baselines (old app only)
 import { defineConfig, devices } from '@playwright/test';
 
@@ -14,6 +16,7 @@ const isVercel = /\.vercel\.app/.test(baseURL);
 const isOld = baseURL === 'http://localhost:3000';
 const isDev = baseURL === 'http://localhost:5173';
 const isPreview = baseURL === 'http://localhost:4173';
+const isAuthFake = baseURL === 'http://localhost:5174';
 
 // Writing tests (save, comments) must never touch the real database, so every local server is started here
 // against the _dev database, and an already-running server is never reused.
@@ -26,13 +29,18 @@ const testApi = (port) => ({
     timeout: 30_000,
 });
 // The React app talks to a test API on :3001 (the old app serves its own API on :3000)
-const servers = isOld ? [testApi(3000)]
+const fakeAuth0 = { VITE_AUTH0_DOMAIN: 'fake-tenant.auth0.com', VITE_AUTH0_CLIENT_ID: 'fake-client-id', VITE_AUTH0_AUDIENCE: 'https://api.sheridancentral' };
+const servers = isAuthFake ? [testApi(3001), { command: 'npx vite --port 5174 --strictPort', url: baseURL, reuseExistingServer: false, env: { API_URL: 'http://localhost:3001', ...fakeAuth0 }, timeout: 30_000 }]
+    : isOld ? [testApi(3000)]
     : isDev ? [testApi(3001), { command: 'npx vite', url: baseURL, reuseExistingServer: false, env: { API_URL: 'http://localhost:3001' }, timeout: 30_000 }]
     : isPreview ? [testApi(3001), { command: 'npx vite build && npx vite preview', url: baseURL, reuseExistingServer: false, env: { API_URL: 'http://localhost:3001' }, timeout: 60_000 }]
     : [];
 
 export default defineConfig({
     testDir: './tests/e2e',
+    // The fake-tenant run only has the real-sign-in screens (no demo picker); every other run skips that spec
+    testMatch: isAuthFake ? /auth-browse\.spec\.js/ : undefined,
+    testIgnore: isAuthFake ? undefined : /auth-browse\.spec\.js/,
     // Screenshot baselines live next to the specs, not in per-spec folders
     snapshotPathTemplate: '{testDir}/../baseline/{arg}{ext}',
     globalSetup: isVercel ? './tests/vercel-bypass.setup.js' : undefined,

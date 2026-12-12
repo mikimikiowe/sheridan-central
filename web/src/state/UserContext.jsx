@@ -1,14 +1,20 @@
-import { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { setApiUserId } from '../api/client.js';
+import { useAuth0 } from '@auth0/auth0-react';
+import { setApiAuth, setApiUserId } from '../api/client.js';
 import { readStorage, writeStorage } from '../hooks/useLocalStorage.js';
+import { authEnabled } from './auth.js';
 import { clearFilters } from './filters.js';
 import { resetNav } from './nav.js';
+import { startPersist, wipePersisted } from './persist.js';
 
-// Demo sign-in: the signed-in student. (Not real security; see README.)
-// A missing key means the default demo student; '' means "signed out" (same rules as the old state.js).
-const initialUser = () => readStorage('userId', 'u_srivera') || null;
-
+// What every screen gets from useUser():
+//   userId    who is signed in (null when nobody is). Demo mode: the demo student id. Auth0 mode: the Auth0 id.
+//             Query keys start with it, so one person's data can never show up for another.
+//   authMode  true when real Auth0 sign-in is on
+//   canBrowse true when signed-out people may still look at events (Auth0 mode only)
+//   ready     false only while Auth0 works out whether there is a session (shows a short "Loading")
+//   login({ signup }), signIn(id) (demo), signOut()
 const UserContext = createContext(null);
 export const useUser = () => useContext(UserContext);
 
@@ -23,6 +29,14 @@ async function clearApiCaches() {
 }
 
 export function UserProvider({ children }) {
+    return authEnabled() ? <AuthUserProvider>{children}</AuthUserProvider> : <DemoUserProvider>{children}</DemoUserProvider>;
+}
+
+// ---- Demo sign-in: the signed-in student. (Not real security; see README.)
+// A missing key means the default demo student; '' means "signed out" (same rules as the old state.js).
+const initialUser = () => readStorage('userId', 'u_srivera') || null;
+
+function DemoUserProvider({ children }) {
     const queryClient = useQueryClient();
     const [userId, setUserId] = useState(() => { const id = initialUser(); setApiUserId(id); return id; });
 
@@ -39,6 +53,40 @@ export function UserProvider({ children }) {
         await clearApiCaches();
     }, [queryClient]);
 
-    const value = useMemo(() => ({ userId, signIn, signOut }), [userId, signIn, signOut]);
+    const value = useMemo(() => ({ userId, authMode: false, canBrowse: false, ready: true, signIn, signOut, login: () => {} }),
+        [userId, signIn, signOut]);
+    return <UserContext.Provider value={value}>{children}</UserContext.Provider>;
+}
+
+// ---- Auth0 sign-in (hosted Universal Login). Our code never sees a password.
+function AuthUserProvider({ children }) {
+    const queryClient = useQueryClient();
+    const { isLoading, isAuthenticated, user, getAccessTokenSilently, loginWithRedirect, logout } = useAuth0();
+    const userId = isAuthenticated && user?.sub ? user.sub : null;
+
+    // The session ended on its own (refresh token expired, signed out in another tab): clear everything locally, no redirect.
+    // Set during render so the first queries already have a token; both are safe to call again.
+    setApiAuth(userId ? () => getAccessTokenSilently() : null, () => {
+        queryClient.clear();
+        wipePersisted();
+        logout({ openUrl: false });
+    });
+
+    // Keep this person's data in IndexedDB so the app opens offline with it (see state/persist.js)
+    useEffect(() => (userId ? startPersist(queryClient, userId) : undefined), [userId, queryClient]);
+
+    const login = useCallback(({ signup = false } = {}) => loginWithRedirect({
+        appState: { returnTo: window.location.hash.slice(1) || '/events' }, // come back to the same screen
+        authorizationParams: signup ? { screen_hint: 'signup' } : {},
+    }), [loginWithRedirect]);
+
+    const signOut = useCallback(async () => {
+        queryClient.clear(); clearFilters(); resetNav();
+        await Promise.all([clearApiCaches(), wipePersisted()]);
+        await logout({ logoutParams: { returnTo: window.location.origin } });
+    }, [queryClient, logout]);
+
+    const value = useMemo(() => ({ userId, authMode: true, canBrowse: true, ready: !isLoading, signIn: () => {}, signOut, login }),
+        [userId, isLoading, signOut, login]);
     return <UserContext.Provider value={value}>{children}</UserContext.Provider>;
 }

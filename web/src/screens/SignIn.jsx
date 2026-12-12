@@ -2,17 +2,30 @@ import { useNavigate } from 'react-router';
 import PageHeader from '../components/PageHeader.jsx';
 import { useUsers } from '../api/queries.js';
 import { useUser } from '../state/UserContext.jsx';
+import { demoPickerEnabled } from '../state/auth.js';
 
-// Demo sign-in: pick a sample student. (This is NOT real security: anyone could pick anyone.)
-export default function SignIn() {
-    const { signIn } = useUser();
+// Sign-in. With Auth0 on: "Sign in" and "Create account" buttons (Auth0's own page handles the password).
+// The demo picker (pick a sample student, NOT real security) shows when Auth0 is off, or for local work with VITE_DEMO_AUTH=1.
+// `what` is what the person was trying to do ("save events"), when they got here from a locked screen.
+export default function SignIn({ what, title = 'Sheridan Central' }) {
+    const { signIn, authMode, login } = useUser();
     const navigate = useNavigate();
-    const { data: users, error, isPending, refetch } = useUsers();
+    const showPicker = demoPickerEnabled();
+    const { data: users, error, isPending, refetch } = useUsers({ enabled: showPicker });
 
     return (
         <>
-            <PageHeader title="Sheridan Central" />
+            <PageHeader title={title} />
             <div className="settings">
+                {authMode && (
+                    <div className="message">
+                        <h2>{what ? `Sign in to ${what}` : 'Sign in'}</h2>
+                        <p>Use your @sheridancollege.ca email. You can still browse events without an account.</p>
+                        <button className="btn primary" type="button" onClick={() => login()}>Sign in</button>
+                        <button className="btn" type="button" onClick={() => login({ signup: true })}>Create account</button>
+                    </div>
+                )}
+                {showPicker && <>
                 <h2 className="signin-title">Choose a demo student</h2>
                 <p className="fineprint left">This is a demo sign-in for testing comments. It is not real security.</p>
                 <div className="card list-card">
@@ -33,6 +46,7 @@ export default function SignIn() {
                             </button>
                         ))}
                 </div>
+                </>}
             </div>
         </>
     );

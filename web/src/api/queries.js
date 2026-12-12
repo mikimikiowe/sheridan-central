@@ -12,32 +12,38 @@ function useUserQuery(key, queryFn, options = {}) {
     return useQuery({ queryKey: [key, userId], queryFn, enabled: Boolean(userId), ...options });
 }
 
-export const useEvents = () => useUserQuery('events', api.getEvents, { select: sortEvents });
+// Events and comments are public: when real sign-in is on, signed-out people can read them too (key 'anon').
+function usePublicQuery(key, queryFn, options = {}) {
+    const { userId, canBrowse } = useUser();
+    return useQuery({ queryKey: [key, userId ?? 'anon'], queryFn, enabled: Boolean(userId) || canBrowse, ...options });
+}
+
+export const useEvents = () => usePublicQuery('events', api.getEvents, { select: sortEvents });
 export function useEvent(id) {
-    const { userId } = useUser();
-    return useQuery({ queryKey: ['event', userId, id], queryFn: () => api.getEvent(id), enabled: Boolean(userId) });
+    const { userId, canBrowse } = useUser();
+    return useQuery({ queryKey: ['event', userId ?? 'anon', id], queryFn: () => api.getEvent(id), enabled: Boolean(userId) || canBrowse });
 }
 export const useMe = () => useUserQuery('me', api.getMe);
 export const useSaves = () => useUserQuery('saves', api.getSaves);
 export const useActivity = () => useUserQuery('activity', api.getActivity);
 export const useNotifications = () => useUserQuery('notifications', api.getNotifications);
 export const useSubscriptions = () => useUserQuery('subscriptions', api.getSubscriptions);
-export const useUsers = () => useQuery({ queryKey: ['users'], queryFn: api.getUsers });
+export const useUsers = ({ enabled = true } = {}) => useQuery({ queryKey: ['users'], queryFn: api.getUsers, enabled });
 
 // Comments, newest page first. "Show earlier" fetches the next (older) page. Dropped from memory as soon as the
 // sheet closes (gcTime 0), so opening a discussion always shows the loading state and then fresh data, like before.
 export const COMMENT_PAGE = 50;
 export function useComments(eventId) {
-    const { userId } = useUser();
+    const { userId, canBrowse } = useUser();
     return useInfiniteQuery({
-        queryKey: ['comments', userId, eventId],
+        queryKey: ['comments', userId ?? 'anon', eventId],
         queryFn: ({ pageParam }) => api.getComments(eventId, { limit: COMMENT_PAGE, before: pageParam }),
         initialPageParam: undefined,
         getNextPageParam: (oldest, pages) => {
             const loaded = pages.reduce((n, p) => n + p.comments.length, 0);
             return loaded < oldest.total && oldest.comments.length ? oldest.comments[0].created_at : undefined;
         },
-        enabled: Boolean(userId),
+        enabled: Boolean(userId) || canBrowse,
         gcTime: 0, staleTime: Infinity, refetchOnWindowFocus: false, refetchOnReconnect: false,
     });
 }

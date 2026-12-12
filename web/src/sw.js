@@ -4,9 +4,11 @@
 //   - The app itself (index.html, JS, CSS, icons): precached by Vite's generated, hashed file list
 //     (replaces the hand-kept SHELL list). Every page address opens the saved index.html, because the app uses #/ routes.
 //   - Google Fonts:               show the cached copy now, refresh it in the background
-//   - GET /api/events*, /api/sources, /api/me, /api/me/saves, /api/me/activity,
-//     /api/me/subscriptions: network first, last copy if offline
-//                                 (kept separately for each signed-in user, and cleared on sign out)
+//   - Public API data (GET /api/events*, /api/sources, no Authorization header): network first, last copy if offline.
+//   - Anything sent WITH an Authorization header (real sign-in: the signed-in person's events with their saved hearts,
+//     /api/me*, ...): never cached here. The worker cannot tell who is behind a token, so a copy could be shown to the next
+//     person on the device. Signed-in data is kept offline by TanStack Query in IndexedDB instead (src/state/persist.js).
+//   - Demo sign-in (X-User-Id header, local work only): still cached per user, including /api/me*, as before.
 //   - Everything else under /api (comments, notifications) and every
 //     POST/PUT/PATCH/DELETE: never cached, always goes to the network.
 import { clientsClaim } from 'workbox-core';
@@ -15,7 +17,7 @@ import { NavigationRoute, registerRoute } from 'workbox-routing';
 
 // Bump VERSION when the API caching rules change, so old caches get cleaned up.
 // (v1 was the old hand-written worker: it used shell-v1 and api-v1.)
-const VERSION = 'v2';
+const VERSION = 'v3';
 const API_CACHE = `api-${VERSION}`;
 const FONT_CACHE = 'fonts';
 
@@ -25,8 +27,8 @@ cleanupOutdatedCaches();
 precacheAndRoute(self.__WB_MANIFEST);
 registerRoute(new NavigationRoute(createHandlerBoundToURL('/index.html'), { denylist: [/^\/api/] }));
 
-// Event data plus the signed-in student's own saved events, activity, profile and subscriptions.
-// All of it is stored per user (see apiNetworkFirst). Notifications and anything that changes
+// Event data, and (demo sign-in only) the demo student's saved events, activity, profile and subscriptions.
+// Demo copies are stored per X-User-Id (see apiNetworkFirst). Notifications and anything that changes
 // data are left out on purpose.
 const CACHEABLE_API = /^\/api\/((events|sources)(\/|$)|me(\/(saves|activity|subscriptions))?\/?$)/;
 
@@ -40,7 +42,8 @@ self.addEventListener('activate', (event) => {
 });
 
 registerRoute(
-    ({ request, url }) => request.method === 'GET' && url.origin === self.location.origin && CACHEABLE_API.test(url.pathname),
+    ({ request, url }) => request.method === 'GET' && url.origin === self.location.origin && CACHEABLE_API.test(url.pathname)
+        && !request.headers.has('Authorization'), // real sign-in: never cached here (see the top of this file)
     ({ request, url }) => apiNetworkFirst(request, url),
 );
 

@@ -19,8 +19,9 @@ const MAX = 500;
 // Wait for the signed-in student's profile first (the composer says "Posting as ..."), like the old app did.
 export default function DiscussionSheet() {
     const { event } = useOutletContext();
+    const { userId } = useUser();
     const { isPending } = useMe();
-    return isPending ? null : <Sheet event={event} />;
+    return userId && isPending ? null : <Sheet event={event} />; // signed-out readers have no profile to wait for
 }
 
 function Sheet({ event }) {
@@ -29,7 +30,7 @@ function Sheet({ event }) {
     const queryClient = useQueryClient();
     const showToast = useToast();
     const confirmDelete = useConfirmDelete();
-    const { userId } = useUser();
+    const { userId, login } = useUser();
     const { data: meData } = useMe();
     const me = meData || { name: 'You', initials: 'ME', avatar_color: '#0E7FA0' };
 
@@ -133,7 +134,7 @@ function Sheet({ event }) {
     }
 
     // ---- creating and updating ----
-    function startReply(c) { cancelEdit(); setReplyTo(c); setMenuFor(null); inputRef.current.focus(); }
+    function startReply(c) { if (!userId) return login(); cancelEdit(); setReplyTo(c); setMenuFor(null); inputRef.current.focus(); }
     function startEdit(c) { setMenuFor(null); setReplyTo(null); setEditing(c); setText(c.comment_text); }
     function cancelEdit() { if (editing) { setEditing(null); setText(''); } }
 
@@ -268,6 +269,13 @@ function Sheet({ event }) {
                         )}
                 </div>
 
+                {!userId ? (
+                    <footer className="composer">
+                        <div className="composer-row">
+                            <button className="btn primary" type="button" onClick={() => login()}>Sign in to join the discussion</button>
+                        </div>
+                    </footer>
+                ) : (
                 <footer className="composer">
                     <div className="composer-banner" hidden={!editing && !replyTo}>
                         {editing ? <><span>Editing comment</span><button className="x-small" type="button" aria-label="Cancel editing" onClick={cancelEdit}><Icon name="x" /></button></>
@@ -289,6 +297,7 @@ function Sheet({ event }) {
                         </button>
                     </div>
                 </footer>
+                )}
             </section>
         </Portal>
     );

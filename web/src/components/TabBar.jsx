@@ -11,13 +11,13 @@ const TABS = [
 ];
 
 export default function TabBar() {
-    const { userId } = useUser();
+    const { userId, canBrowse } = useUser();
     const { pathname } = useLocation();
     const { data: activity } = useActivity();
     return (
         <nav id="tabbar" className="tabbar" aria-label="Main">
-            {/* No tabs while signed out */}
-            {userId && TABS.map(tab => (
+            {/* No tabs while signed out, unless signed-out browsing is on (Auth0 mode) */}
+            {(userId || canBrowse) && TABS.map(tab => (
                 <Link key={tab.to} className="tab" to={tab.to} aria-current={tab.match.test(pathname) ? 'page' : undefined}>
                     <span className="pill">
                         <Icon name={tab.icon} />
