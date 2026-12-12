@@ -22,7 +22,7 @@ const testApi = (port) => ({
     command: 'node --env-file=../.env ../server.js',
     url: `http://localhost:${port}/api/events`,
     reuseExistingServer: false,
-    env: { ...devDb, PORT: String(port) },
+    env: { ...devDb, PORT: String(port), DEMO_AUTH: '1' }, // tests pick users with X-User-Id
     timeout: 30_000,
 });
 // The React app talks to a test API on :3001 (the old app serves its own API on :3000)

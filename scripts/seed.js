@@ -3,6 +3,12 @@
 import { readFileSync } from 'node:fs';
 import { getDb, closeDb } from '../lib/db.js';
 
+// The seed WIPES all users and comments. Never run it against real data: it must be switched on on purpose.
+if (process.env.ALLOW_SEED !== '1') {
+    console.error('Refusing to seed: this deletes every user and comment. Use a throwaway database and run:\n  ALLOW_SEED=1 MONGODB_DB=sheridan_events_dev npm run seed');
+    process.exit(1);
+}
+
 const users = [
     { user_id: 'u_srivera', name: 'S. Rivera', initials: 'SR', role: 'student', program: 'Interaction Design', year: '2nd year', campus: 'Trafalgar', avatar_color: '#0E7FA0', show_name_on_comments: true },
     { user_id: 'u_apatel',  name: 'A. Patel',  initials: 'AP', role: 'student',   program: 'Computer Science', year: '3rd year', campus: 'Trafalgar', avatar_color: '#7C3AED', show_name_on_comments: true },
@@ -49,6 +55,7 @@ await db.collection('comments').insertMany(comments);
 
 // Indexes make lookups fast; the unique ones also prevent duplicates.
 await db.collection('users').createIndex({ user_id: 1 }, { unique: true });
+await db.collection('users').createIndex({ auth0_sub: 1 }, { unique: true, sparse: true });
 await db.collection('comments').createIndex({ comment_id: 1 }, { unique: true });
 await db.collection('comments').createIndex({ event_id: 1, created_at: 1 });
 await db.collection('comments').createIndex({ user_id: 1, created_at: -1 });
