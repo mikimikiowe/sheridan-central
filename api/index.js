@@ -6,7 +6,7 @@ import { commentsRouter } from '../lib/comments.js';
 import { savesRouter } from '../lib/saves.js';
 import { meRouter } from '../lib/me.js';
 import { activityRouter } from '../lib/activity.js';
-import { currentUser } from '../lib/auth.js';
+import { currentUser, checkJwt } from '../lib/auth.js';
 import { getDb } from '../lib/db.js';
 import { enrichEvents, withDerivedFields } from '../lib/enrich.js';
 
@@ -207,14 +207,28 @@ async function sendEvents(req, res, filters = {}) {
 
 // ---------- middleware ----------
 
-// The front-end is hosted separately, so let it call this API from any origin
+// CORS. While APP_ORIGIN is not set, any origin may call the API (as before). Once APP_ORIGIN is set
+// (e.g. https://sheridan-central.vercel.app) only that origin, plus localhost in development, is allowed.
 app.use((req, res, next) => {
-    res.set('Access-Control-Allow-Origin', '*');
-    res.set('Access-Control-Allow-Headers', 'Content-Type, X-User-Id');
+    const origin = req.get('Origin');
+    const appOrigin = process.env.APP_ORIGIN;
+    if (!appOrigin) {
+        res.set('Access-Control-Allow-Origin', '*');
+    } else {
+        const local = process.env.NODE_ENV !== 'production' && /^http:\/\/localhost:\d+$/.test(origin || '');
+        if (origin && (origin === appOrigin || local)) {
+            res.set('Access-Control-Allow-Origin', origin);
+            res.set('Vary', 'Origin');
+        }
+    }
+    res.set('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-User-Id');
     res.set('Access-Control-Allow-Methods', 'GET, POST, PATCH, PUT, DELETE, OPTIONS');
     if (req.method === 'OPTIONS') return res.status(204).end();
     next();
 });
+
+// Auth0 access tokens: checked when present, optional on public endpoints (see lib/auth.js)
+app.use('/api', checkJwt);
 
 // Read JSON request bodies (comments are sent as JSON). Small limit: comments are short.
 app.use(express.json({ limit: '10kb' }));
@@ -349,6 +363,8 @@ app.use('/api', (req, res) => {
 
 // Last-resort error handler: log the details, send a friendly JSON message
 app.use((err, req, res, next) => {
+    // A bad, expired or wrong-audience token (from express-oauth2-jwt-bearer)
+    if (err.status === 401 || err.status === 403) return res.status(err.status).json({ error: 'Please sign in again.' });
     if (err.type === 'entity.parse.failed') return res.status(400).json({ error: 'Request body must be valid JSON.' });
     console.error(err);
     res.status(500).json({ error: 'Something went wrong on our side. Please try again.' });

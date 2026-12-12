@@ -38,3 +38,22 @@ test('the app shell is precached with hashed files, not a hand-kept list', async
     expect(urls).toContain('/index.html');
     expect(urls).toContain('/icons/icon-192.png');
 });
+
+test('requests carrying an Authorization header are never saved by the service worker', async ({ page }) => {
+    await signedIn(page);
+    await gotoEvents(page);
+    await page.waitForFunction(() => navigator.serviceWorker?.controller, null, { timeout: 15_000 }).catch(async () => {
+        await page.reload();
+        await page.waitForFunction(() => navigator.serviceWorker?.controller, null, { timeout: 15_000 });
+    });
+    const cached = await page.evaluate(async () => {
+        await fetch('/api/sources', { headers: { Authorization: 'Bearer not-a-real-token' } });  // like a real sign-in request
+        await fetch('/api/events');                                                            // a public request
+        await new Promise(r => setTimeout(r, 500));
+        const out = [];
+        for (const name of await caches.keys()) if (name.startsWith('api-')) for (const r of await (await caches.open(name)).keys()) out.push(new URL(r.url).pathname + new URL(r.url).search);
+        return out;
+    });
+    expect(cached.some(u => u.startsWith('/api/events') && u.includes('__user=anon'))).toBe(true);   // public copy is kept
+    expect(cached.some(u => u.startsWith('/api/sources') && u.includes('__user=anon'))).toBe(false); // token request is not
+});

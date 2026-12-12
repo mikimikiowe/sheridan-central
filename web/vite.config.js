@@ -19,5 +19,6 @@ export default defineConfig({
     ],
     server: { port: 5173, proxy: { '/api': api } },
     preview: { port: 4173, proxy: { '/api': api } },
-    test: { environment: 'jsdom', setupFiles: ['./tests/setup.js'], include: ['tests/**/*.test.{js,jsx}'], exclude: ['tests/e2e/**'], globals: true },
+    test: { env: { VITE_AUTH0_DOMAIN: '', VITE_AUTH0_CLIENT_ID: '', VITE_AUTH0_AUDIENCE: '' }, // unit tests run on demo sign-in even if web/.env has real values
+        environment: 'jsdom', setupFiles: ['./tests/setup.js'], include: ['tests/**/*.test.{js,jsx}'], exclude: ['tests/e2e/**'], globals: true },
 });

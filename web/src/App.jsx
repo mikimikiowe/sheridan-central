@@ -2,7 +2,11 @@ import { useEffect, useRef } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import TabBar from './components/TabBar.jsx';
+import RequireSignIn from './components/RequireSignIn.jsx';
+import ProfileGate from './components/ProfileGate.jsx';
+import { useToast } from './components/Toast.jsx';
 import { useUser } from './state/UserContext.jsx';
+import { loginReturn } from './state/auth.js';
 import { nav, trackRoute } from './state/nav.js';
 import SignIn from './screens/SignIn.jsx';
 import Feed from './screens/Feed.jsx';
@@ -14,11 +18,21 @@ import Profile from './screens/Profile.jsx';
 import Settings from './screens/Settings.jsx';
 import Subscribed from './screens/Subscribed.jsx';
 
+// "/" opens Events, or, right after signing in, the screen the person was on. Cleared once the redirect has happened.
+function Entry() {
+    useEffect(() => { loginReturn.to = null; }, []);
+    return <Navigate to={loginReturn.to || '/events'} replace />;
+}
+
 // The frame around every screen: the page area, the tab bar and the layer for the sheet / panels.
 function Layout() {
-    const { userId } = useUser();
+    const { userId, canBrowse, ready } = useUser();
     const { pathname } = useLocation();
     const queryClient = useQueryClient();
+    const showToast = useToast();
+    useEffect(() => { // a refused sign-in (see main.jsx): say why, once
+        if (loginReturn.error) { showToast(loginReturn.error, { duration: 8000 }); loginReturn.error = null; }
+    }, [showToast]);
     const firstRoute = useRef(true);
 
     trackRoute(pathname); // before children render, so Back rules always see the current "came from"
@@ -42,20 +56,22 @@ function Layout() {
     return (
         <div className="frame">
             <main id="app" aria-live="polite">
-                {userId ? (
-                    <Routes>
-                        <Route path="/" element={<Navigate to="/events" replace />} />
-                        <Route path="/events" element={<Feed />} />
-                        <Route path="/event/:id" element={<Detail />}>
-                            <Route path="discussion" element={<DiscussionSheet />} />
-                        </Route>
-                        <Route path="/saved" element={<Saved />} />
-                        <Route path="/activity" element={<Activity />} />
-                        <Route path="/profile" element={<Profile />} />
-                        <Route path="/profile/settings" element={<Settings />} />
-                        <Route path="/profile/subscribed" element={<Subscribed />} />
-                        <Route path="*" element={<Navigate to="/events" replace />} />
-                    </Routes>
+                {!ready ? <div className="message">Loading…</div> : userId || canBrowse ? (
+                    <ProfileGate>
+                        <Routes>
+                            <Route path="/" element={<Entry />} />
+                            <Route path="/events" element={<Feed />} />
+                            <Route path="/event/:id" element={<Detail />}>
+                                <Route path="discussion" element={<DiscussionSheet />} />
+                            </Route>
+                            <Route path="/saved" element={<RequireSignIn title="Saved events" what="see your saved events"><Saved /></RequireSignIn>} />
+                            <Route path="/activity" element={<RequireSignIn title="My Activity" what="see your activity"><Activity /></RequireSignIn>} />
+                            <Route path="/profile" element={<RequireSignIn title="Profile" what="see your profile"><Profile /></RequireSignIn>} />
+                            <Route path="/profile/settings" element={<RequireSignIn title="Account settings" what="change your settings"><Settings /></RequireSignIn>} />
+                            <Route path="/profile/subscribed" element={<RequireSignIn title="Subscribed" what="manage your subscriptions"><Subscribed /></RequireSignIn>} />
+                            <Route path="*" element={<Navigate to="/events" replace />} />
+                        </Routes>
+                    </ProfileGate>
                 ) : <SignIn />}
             </main>
             <TabBar />

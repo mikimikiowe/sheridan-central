@@ -4,14 +4,31 @@
 let apiUserId = null;
 export const setApiUserId = (id) => { apiUserId = id || null; };
 
+// Real sign-in (Auth0): UserContext gives us a function that returns a fresh access token, and a function to
+// call when the session is no longer valid. Demo sign-in keeps using X-User-Id above.
+let getToken = null;
+let onSessionExpired = null;
+export const setApiAuth = (tokenGetter, expiredHandler) => { getToken = tokenGetter || null; onSessionExpired = expiredHandler || null; };
+
+const httpError = (message, status) => Object.assign(new Error(message), { status });
+
 async function request(path, options = {}) {
+    let token = null;
+    if (getToken) {
+        try { token = await getToken(); } catch (err) {
+            // The session is gone (expired refresh token, signed out in another tab, ...): go back to signed out
+            if (err?.error) { onSessionExpired?.(); throw httpError('Please sign in again.', 401); }
+            // Anything else (like no network while refreshing) is not a sign-out
+            throw new Error("You're offline. Check your connection and try again.");
+        }
+    }
     let response;
     try {
         response = await fetch(`/api${path}`, {
             ...options,
             headers: {
                 'Content-Type': 'application/json',
-                ...(apiUserId ? { 'X-User-Id': apiUserId } : {}),
+                ...(token ? { Authorization: `Bearer ${token}` } : apiUserId ? { 'X-User-Id': apiUserId } : {}),
                 ...options.headers,
             },
         });
@@ -21,7 +38,8 @@ async function request(path, options = {}) {
     }
     if (response.status === 204) return null;
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error || 'Something went wrong. Please try again.');
+    if (response.status === 401 && token) onSessionExpired?.();
+    if (!response.ok) throw httpError(data.error || 'Something went wrong. Please try again.', response.status);
     return data;
 }
 

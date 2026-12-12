@@ -11,16 +11,19 @@
     "test:e2e": "playwright test -c web",
     "dev:web": "npm --prefix web run dev",
     "dev:all": "concurrently -n api,web -c blue,green \"npm run dev\" \"npm run dev:web\"",
-    "build": "npm --prefix web install && npm --prefix web run build"
+    "build": "npm --prefix web install && npm --prefix web run build",
+    "test": "node --env-file=.env --test tests/*.test.js"
   },
   "author": "Mikaela and Rita",
   "license": "MIT",
   "dependencies": {
     "express": "^5.3.0",
+    "express-oauth2-jwt-bearer": "^1.11.0",
     "mongodb": "^7.9.1"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0",
-    "concurrently": "^10.1.0"
+    "concurrently": "^10.1.0",
+    "supertest": "^7.3.2"
   }
 }
