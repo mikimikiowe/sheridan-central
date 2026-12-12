@@ -10,16 +10,16 @@ import App from './App.jsx';
 import { UserProvider } from './state/UserContext.jsx';
 import { ToastProvider } from './components/Toast.jsx';
 import { ConfirmProvider } from './components/ConfirmDialog.jsx';
-import { authEnabled } from './state/auth.js';
+import { authEnabled, loginReturn } from './state/auth.js';
 
 // Failed requests show the error screen with a Retry button straight away (as before), so no automatic retries.
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
 // After Auth0's login page sends the person back (to /?code=...), drop the code from the address and return to the
-// screen they were on. The app's own routes live after the # (HashRouter), so we set the hash ourselves.
+// screen they were on. The app's own routes live after the # (HashRouter), so the "/" route in App.jsx reads loginReturn.
 function onRedirectCallback(appState) {
     window.history.replaceState({}, document.title, window.location.pathname);
-    window.location.hash = appState?.returnTo || '/events';
+    loginReturn.to = appState?.returnTo || null;
 }
 
 // Real Auth0 sign-in only when configured; otherwise the demo sign-in, as before

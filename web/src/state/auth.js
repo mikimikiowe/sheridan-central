@@ -4,3 +4,7 @@ export const authEnabled = () => Boolean(import.meta.env.VITE_AUTH0_DOMAIN && im
 
 // The demo student picker is shown when Auth0 is off, or (for local work) when VITE_DEMO_AUTH=1 as well
 export const demoPickerEnabled = () => !authEnabled() || import.meta.env.VITE_DEMO_AUTH === '1';
+
+// Where to go after Auth0 sends the person back (/?code=...). main.jsx sets it; the "/" route in App.jsx uses it once.
+// (Setting window.location.hash directly loses a race with the "/" -> "/events" redirect.)
+export const loginReturn = { to: null };

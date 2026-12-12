@@ -4,7 +4,7 @@
 //   BASE_URL=http://localhost:4173 npx playwright test   -> React app, production build (needed for offline.spec.js)
 //   BASE_URL=https://<preview>.vercel.app ...   -> a deployed preview (WARNING: uses that deployment's database)
 //   BASE_URL=http://localhost:5174 npx playwright test -> real-sign-in screens against a FAKE Auth0 tenant (signed-out browsing, locked screens, login redirect)
-//   AUTH0_TEST_USER=... AUTH0_TEST_PASSWORD=... BASE_URL=http://localhost:5173 npx playwright test auth0-login -> real login (needs web/.env filled in)
+//   REAL_AUTH0=1 BASE_URL=http://localhost:5173 npx playwright test auth0-login -> real login (needs web/.env and AUTH0_TEST_* in .env)
 //   npx playwright test --update-snapshots      -> retake the screenshot baselines (old app only)
 import { defineConfig, devices } from '@playwright/test';
 
@@ -29,11 +29,13 @@ const testApi = (port) => ({
     timeout: 30_000,
 });
 // The React app talks to a test API on :3001 (the old app serves its own API on :3000)
+// Real Auth0 values in web/.env must not leak into the demo-sign-in runs, so blank them unless REAL_AUTH0=1
+const noAuth0 = process.env.REAL_AUTH0 === '1' ? {} : { VITE_AUTH0_DOMAIN: '', VITE_AUTH0_CLIENT_ID: '', VITE_AUTH0_AUDIENCE: '' };
 const fakeAuth0 = { VITE_AUTH0_DOMAIN: 'fake-tenant.auth0.com', VITE_AUTH0_CLIENT_ID: 'fake-client-id', VITE_AUTH0_AUDIENCE: 'https://api.sheridancentral' };
 const servers = isAuthFake ? [testApi(3001), { command: 'npx vite --port 5174 --strictPort', url: baseURL, reuseExistingServer: false, env: { API_URL: 'http://localhost:3001', ...fakeAuth0 }, timeout: 30_000 }]
     : isOld ? [testApi(3000)]
-    : isDev ? [testApi(3001), { command: 'npx vite', url: baseURL, reuseExistingServer: false, env: { API_URL: 'http://localhost:3001' }, timeout: 30_000 }]
-    : isPreview ? [testApi(3001), { command: 'npx vite build && npx vite preview', url: baseURL, reuseExistingServer: false, env: { API_URL: 'http://localhost:3001' }, timeout: 60_000 }]
+    : isDev ? [testApi(3001), { command: 'npx vite', url: baseURL, reuseExistingServer: false, env: { API_URL: 'http://localhost:3001', ...noAuth0 }, timeout: 30_000 }]
+    : isPreview ? [testApi(3001), { command: 'npx vite build && npx vite preview', url: baseURL, reuseExistingServer: false, env: { API_URL: 'http://localhost:3001', ...noAuth0 }, timeout: 60_000 }]
     : [];
 
 export default defineConfig({

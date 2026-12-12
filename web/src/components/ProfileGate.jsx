@@ -17,7 +17,7 @@ export default function ProfileGate({ children }) {
 
 function Gate({ userId, children }) {
     const { signOut } = useUser();
-    const { data: me, error } = useMe();
+    const { data: me, error, isPending } = useMe();
 
     if (error?.status === 403) {
         return (
@@ -31,6 +31,8 @@ function Gate({ userId, children }) {
             </>
         );
     }
+    // Don't show the screen underneath for a moment and then swap it for the form: wait until we know which one
+    if (isPending) return <div className="message">Loading…</div>;
     if (me && !me.campus) return <FinishProfile me={me} userId={userId} />;
     return children;
 }

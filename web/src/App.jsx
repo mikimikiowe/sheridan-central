@@ -5,6 +5,7 @@ import TabBar from './components/TabBar.jsx';
 import RequireSignIn from './components/RequireSignIn.jsx';
 import ProfileGate from './components/ProfileGate.jsx';
 import { useUser } from './state/UserContext.jsx';
+import { loginReturn } from './state/auth.js';
 import { nav, trackRoute } from './state/nav.js';
 import SignIn from './screens/SignIn.jsx';
 import Feed from './screens/Feed.jsx';
@@ -15,6 +16,12 @@ import Activity from './screens/Activity.jsx';
 import Profile from './screens/Profile.jsx';
 import Settings from './screens/Settings.jsx';
 import Subscribed from './screens/Subscribed.jsx';
+
+// "/" opens Events, or, right after signing in, the screen the person was on. Cleared once the redirect has happened.
+function Entry() {
+    useEffect(() => { loginReturn.to = null; }, []);
+    return <Navigate to={loginReturn.to || '/events'} replace />;
+}
 
 // The frame around every screen: the page area, the tab bar and the layer for the sheet / panels.
 function Layout() {
@@ -47,7 +54,7 @@ function Layout() {
                 {!ready ? <div className="message">Loading…</div> : userId || canBrowse ? (
                     <ProfileGate>
                         <Routes>
-                            <Route path="/" element={<Navigate to="/events" replace />} />
+                            <Route path="/" element={<Entry />} />
                             <Route path="/events" element={<Feed />} />
                             <Route path="/event/:id" element={<Detail />}>
                                 <Route path="discussion" element={<DiscussionSheet />} />

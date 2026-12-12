@@ -77,6 +77,14 @@ test('valid token creates the user once and returns the token email, never the A
     assert.ok(!('auth0_sub' in a.body));
 });
 
+test('the public demo list GET /api/users never includes real (Auth0) accounts', async () => {
+    await db.collection('users').insertOne({ user_id: 'u_demo1', name: 'Demo Student', initials: 'DS', role: 'student' });
+    await request(app).get('/api/me').set('Authorization', `Bearer ${good()}`); // creates a real account (has an auth0_sub)
+    const r = await request(app).get('/api/users');
+    assert.equal(r.status, 200);
+    assert.deepEqual(r.body.map(u => u.user_id), ['u_demo1']);
+});
+
 test('non-Sheridan, look-alike, unverified or missing email: 403 and no user is created', async () => {
     const bad = [
         good({ [NS + 'email']: 'sam@gmail.com' }),
