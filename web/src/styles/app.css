@@ -276,6 +276,16 @@ body.sheet-open .tabbar, body.sheet-open .action-bar { display: none; }
 .settings { padding: var(--s-4) var(--gutter) var(--s-6); }
 .group-title { margin: var(--s-2) var(--s-1) var(--s-2); color: var(--muted); font: var(--t-eyebrow); letter-spacing: .8px; text-transform: uppercase; }
 .settings .card + .group-title { margin-top: var(--s-5); }
+.welcome { margin-bottom: var(--s-4); color: var(--muted); font: var(--t-body); }
+.welcome strong { color: var(--ink); font-weight: 600; overflow-wrap: anywhere; }
+.welcome-title { margin-bottom: var(--s-1); color: var(--navy); font: var(--t-sheet-title); }
+.card.form-card { display: flex; flex-direction: column; gap: var(--s-4); padding: var(--s-4); margin-bottom: var(--s-4); cursor: default; }
+.form-field { display: flex; flex-direction: column; gap: var(--s-1); }
+.form-label { color: var(--muted); font: var(--t-eyebrow); letter-spacing: .8px; text-transform: uppercase; }
+.form-field .field { width: 100%; }
+.field.select { appearance: none; padding-right: 40px; background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%236B7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 6 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 14px center; }
+.field:focus-visible { outline: 2px solid var(--cyan-dark); outline-offset: 1px; }
+.btn.full { width: 100%; }
 .signin-title { font: var(--t-sheet-title); color: var(--navy); margin-bottom: var(--s-1); }
 .source-row .row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .row-sub { color: var(--muted); font: var(--t-meta); }

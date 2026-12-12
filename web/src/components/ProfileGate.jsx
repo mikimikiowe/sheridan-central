@@ -62,26 +62,29 @@ function FinishProfile({ me, userId }) {
         <>
             <PageHeader title="Finish your profile" />
             <form className="settings" onSubmit={submit}>
-                <p className="fineprint left">Your name shows on comments (you can switch to Anonymous in Settings later).</p>
-                <div className="card list-card">
-                    <label className="row"><span className="row-label">Name</span>
-                        <input className="row-input" value={name} maxLength={40} required onChange={(e) => setName(e.target.value)} />
+                <div className="welcome">
+                    <h2 className="welcome-title">Welcome to Sheridan Central</h2>
+                    <p>Signed in as <strong>{me.email}</strong>. Tell us a little about you. Your name shows on comments (you can switch to Anonymous in Settings later).</p>
+                </div>
+                <div className="card form-card">
+                    <label className="form-field"><span className="form-label">Name</span>
+                        <input className="field" value={name} maxLength={40} required autoComplete="name" onChange={(e) => setName(e.target.value)} />
                     </label>
-                    <label className="row"><span className="row-label">Program</span>
-                        <input className="row-input" value={program} maxLength={60} onChange={(e) => setProgram(e.target.value)} />
+                    <label className="form-field"><span className="form-label">Program</span>
+                        <input className="field" value={program} maxLength={60} placeholder="e.g. Interaction Design" onChange={(e) => setProgram(e.target.value)} />
                     </label>
-                    <label className="row"><span className="row-label">Year</span>
-                        <input className="row-input" value={year} maxLength={30} placeholder="e.g. 2nd year" onChange={(e) => setYear(e.target.value)} />
+                    <label className="form-field"><span className="form-label">Year</span>
+                        <input className="field" value={year} maxLength={30} placeholder="e.g. 2nd year" onChange={(e) => setYear(e.target.value)} />
                     </label>
-                    <label className="row"><span className="row-label">Campus</span>
-                        <select className="row-input" value={campus} required onChange={(e) => setCampus(e.target.value)}>
-                            <option value="" disabled>Choose…</option>
+                    <label className="form-field"><span className="form-label">Campus</span>
+                        <select className="field select" value={campus} required onChange={(e) => setCampus(e.target.value)}>
+                            <option value="" disabled>Choose your campus</option>
                             {CAMPUSES.map(c => <option key={c} value={c}>{c}</option>)}
                         </select>
                     </label>
                 </div>
                 {problem && <p className="fineprint left" role="alert">{problem}</p>}
-                <button className="btn primary" type="submit" disabled={busy || !name.trim() || !campus}>{busy ? 'Saving…' : 'Continue'}</button>
+                <button className="btn primary full" type="submit" disabled={busy || !name.trim() || !campus}>{busy ? 'Saving…' : 'Continue'}</button>
             </form>
         </>
     );
