@@ -158,3 +158,9 @@ A running record of what was asked of Claude Code, what it produced, and what th
 - **Claude produced:** `web/tests/vercel-bypass.setup.js` (gets a Vercel protection-bypass cookie from `VERCEL_BYPASS` in `.env` when `BASE_URL` is a `*.vercel.app` address) and a small change to `web/playwright.config.js` to use it. `.vercelignore` with `/public`.
 - **Checked:** the preview first had no `MONGODB_DB` of its own and read the live database (found with a marker-user check: a user that exists only in `sheridan_events_dev` was unknown to the preview). Fixed by adding a Preview-only `MONGODB_DB=sheridan_events_dev` in Vercel; the same check then passed. First full run on the preview: 67 pass, 2 PWA specs fail. Cause: Vercel merged the repo-root `public/` into the output, so the OLD `public/sw.js` and `public/js/` were served over the React build. `.vercelignore` stops that.
 - **Student to check:** after the new preview is built, `/sw.js` should start with Workbox code, not "// Service worker: makes Sheridan Central open offline".
+
+## Step 6: remove the old front-end code
+- **Asked:** After the merge and a live check, delete `public/js` and the old CSS.
+- **Claude produced:** removed `public/js/` and `public/styles/` (the React app has its own copies of the CSS in `web/src/styles/`). Left in `public/`: `index.html`, `sw.js`, `manifest.webmanifest`, `icons/` (unused duplicates; `.vercelignore` keeps them out of the Vercel build and `web/public/` has the real ones).
+- **Checked:** `npm run build` and the Vitest tests still pass.
+- **Student to check:** the live site still loads and installs; then decide whether to delete the rest of `public/` too (Express falls back to it only when `web/dist` is missing).
