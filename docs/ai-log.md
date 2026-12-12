@@ -93,3 +93,68 @@ A running record of what was asked of Claude Code, what it produced, and what th
 
 ## Vercel import trouble
 - Vercel's import page detected the scraper (`collector/requirements.txt`) as a second app and offered a multi-service import. Moved that file to `scripts/collector-requirements.txt` and pointed the daily workflow at it, so the repo has no Python manifest for Vercel to find. The scraper and workflow still work (dry run and YAML checked). Whether this clears the import page has not been confirmed yet.
+
+## React migration, Step 0: Playwright parity suite and baseline screenshots
+- **Asked:** start Step 0 of `sheridan-central-react-plan.md`: a Playwright suite against the current app, plus baseline screenshots of every screen at 360 and 430 px.
+- **Claude produced:**
+  - Branch `react-migration`. `@playwright/test` as a dev dependency. Config in `web/playwright.config.js`, specs in `web/tests/e2e/`, baselines in `web/tests/baseline/` (24 images: 12 screens at 2 widths).
+  - 65 tests (41 behaviour specs and 24 screenshot comparisons) covering sign in/out, tab bar, `X-User-Id` header, feed filters (open/close, chips, Clear all, survive leaving and returning, scroll restore), event page (Register, one-line buttons, error page), Save (card, event page, rollback on server error, Saved remove with Undo, Clear past events), Back rules (refresh then Back, Back from Saved, direct link fallback, Settings/Subscribed, closing the discussion), the Round 5 tap-area check, discussion create/reply/edit/delete with confirm dialog, Esc and focus trap, failed post, Activity, Notifications, Profile, Settings, Subscribed, and offline open + sign-out cache clearing.
+  - The same specs are meant to run against the React app: `BASE_URL=http://localhost:5173 npx playwright test` (use a production build for `offline.spec.js`).
+- **Checked:** all pass against the old app on :3000 (one spec is flaky, see below). Baselines were retaken, then the suite passed again against them.
+- **Safety:** `.env` points at the `sheridan_events` database, which looks like the live one. The specs create and delete comments and saves, so the test server is always started with `MONGODB_DB=sheridan_events_dev` (seeded with `npm run seed` into that database only; `sheridan_events` was only read, to compare counts). It never reuses an already-running server. **Running with `BASE_URL` set to a Vercel preview uses that deployment's database, which is probably the live one. Do not do that without a `_dev` database for the preview (Step 6).**
+- **Difference found in the old code:** signing out calls `setUser(null)`, which starts deleting the `api-*` caches without waiting, and then `location.reload()` runs straight away. About 1 run in 6 the reload cuts the delete off and the cached events, profile and activity of the signed-out student stay on the device. The old app is the spec, so the test retries on the old app only. In React, sign-out must `await` the cache delete before navigating, and `offline.spec.js` must pass every time there.
+- **Other notes for later steps:**
+  - A missing `userId` in localStorage means the default student `u_srivera`; only an empty string means signed out. React must keep this.
+  - Deleting a comment that has replies turns its replies into top-level comments (the old code treats a reply with a missing parent as top-level).
+  - There was no earlier browser script in the repo (the 83-check script from the log was never committed), so these specs are new, not a copy.
+  - The `feed` and `discussion` baselines depend on `data/events.json` and the seeded comments. They will need retaking (against the old app) when the daily scrape changes the first events. Relative times are masked.
+- **Student to check:** whether these specs cover what you care about (this is the Step 0 stop point). Look through `web/tests/baseline/` to see that the screenshots show the screens as you expect.
+
+## React migration, Step 1: scaffold
+- **Asked:** Step 1 of the React plan.
+- **Claude produced:** `web/` as its own Vite 8 + React 19 project (own `package.json`; react-router 8.5, @tanstack/react-query 5.108; `vite-plugin-pwa` is added in Step 5 when it is first used). Proxy `/api` to `localhost:3000`. Copied unchanged: the CSS (`web/src/styles/`), `format.js` (`web/src/lib/`), the icons and `manifest.webmanifest` (`web/public/`). `index.html` keeps the meta tags and fonts; the CSS is imported from `main.jsx`. Root scripts: `dev:web`, `dev:all` (API + Vite together), `build:web`.
+- **Difference from the plan:** the root build script is called `build:web`, not `build`. A root `build` script would make Vercel run it on preview deploys of this branch while the old `public/` app is still what is served. It becomes `build` in Step 6.
+- **Checked:** `npm run dev:web` serves an empty React page on http://localhost:5173, `/api/events` works through the proxy, and `vite build` succeeds.
+- **Student to check:** run `npm run dev:all` and open http://localhost:5173 (blank page is expected).
+
+## React migration, Steps 2 to 4: foundations, shared components, all screens
+- **Asked:** Steps 2, 3 and 4 of the React plan (the same screens, behaviour and look, no redesign).
+- **Claude produced** (all in `web/src/`, one commit per step and per screen):
+  - Step 2: `api/client.js` (the 22 endpoint functions; the signed-in id is a module variable set by the provider), `api/queries.js` (one hook per endpoint, every key starts with the `userId`), `UserContext` (same `userId` key and rules; sign-out clears the query cache, the filters and the `api-*` caches, and **waits** for the cache delete), `ToastProvider`, `Icon`, `useLocalStorage`/`useRegistered`, `useGoBack`, `useScrollRestore`, and the layout with `TabBar`.
+  - Step 3: `Poster`, `AvatarStack`, `SaveToggle` (optimistic, rolls back with a toast), `EventCard`, `PageHeader`, `BellButton`, `NotificationsPanel`, `Switch`, `ConfirmDialog`; 10 Vitest tests for `SaveToggle` and `EventCard`.
+  - Step 4: SignIn, Feed, Detail, Saved, Profile, Settings, Subscribed, Activity, DiscussionSheet. `/event/:id/discussion` is a nested route, so the event page stays mounted behind the sheet.
+- **Checked:** the Playwright suite passes against the React dev server (`BASE_URL=http://localhost:5173`, 41 behaviour specs; the offline specs are for Step 5) and Vitest passes. The 24 screenshots match the old baselines within 2%; at zero tolerance the largest difference is about 220 pixels out of 290,000 (under 0.1%, antialiasing and a few unmasked times). The React run starts its own test API on :3001 against `sheridan_events_dev`.
+- **Where React differs from the old code on purpose:**
+  - Feed filters live in a small module store, not the URL. The old app kept them across tabs, and a URL query would reset them when you tap the Events tab. A shareable URL can come later.
+  - Sign-out no longer reloads the page (the cache clear is awaited instead). That fixes the flaky cache clear found in Step 0.
+  - Opening a discussion still sends the "mark seen" request from an effect (once per opening, guarded by a ref, and safe to repeat). The plan says mutations must not run in effects; this one is the old behaviour on purpose.
+  - Unknown `#/...` addresses redirect to `#/events` (the old app showed the feed without changing the address).
+- **Test fixes:** the `X-User-Id` spec matched Vite's `/src/api/...` module URLs, so it now checks the request path. I have not re-run the old-app side of that spec because the old suite will not start while a server is already on :3000 (on purpose, so tests can never reuse a server that points at the live database).
+- **Process note:** the plan says to stop after the Feed and Detail screens for a first look. I wrote all the screens before stopping, so please look at everything now.
+- **Student to check:** run `npm run dev:all`, open http://localhost:5173 and click through every screen on your phone size. Compare with http://localhost:3000.
+
+## React migration, Step 5: PWA
+- **Asked:** Step 5 of the React plan: `vite-plugin-pwa` with `injectManifest`, keep the per-user API cache rules, clear them on sign-out, remove the old caches.
+- **Claude produced:**
+  - `web/src/sw.js`: Workbox `precacheAndRoute(self.__WB_MANIFEST)` replaces the hand-kept `SHELL` list (Vite's hashed files), every page address opens the saved `index.html`, and the old rules are kept as they were (per-user network-first for `/api/events*`, `/api/sources`, `/api/me`, `/api/me/saves|activity|subscriptions`; stale-while-revalidate for Google Fonts; comments, notifications and all writes never cached).
+  - Cache version bumped (`api-v2`); on activate the old `shell-v1` and `api-v1` caches are deleted, so installed users don't keep the old app. The new worker is served from the same `/sw.js`, so it replaces the old one in place.
+  - `registerSW` (from `virtual:pwa-register`) in `main.jsx`, production builds only. `skipWaiting` and `clientsClaim` mean a new version takes over on the next load, so I did not add the optional "Update available" toast.
+  - The manifest is still `public/manifest.webmanifest`, copied unchanged (the plugin's own manifest is off).
+  - New `pwa.spec.js` (installability, old caches removed, shell precached with hashed files).
+- **Checked:** against the production build (`BASE_URL=http://localhost:4173`) the whole suite passes, including both offline specs (open offline after one visit; sign-out clears `api-*`, repeated 4 times with no flakiness) and the 24 screenshot comparisons. The offline and PWA specs run only on the production build because the worker is not registered in the dev server.
+- **Difference from the plan:** the plan says "Lighthouse PWA install check". Lighthouse no longer has a PWA category, so the check uses Chrome's own installability test (`Page.getInstallabilityErrors`, which must be empty) plus the manifest values.
+- **Not checked yet (needs a real phone):** install on Android Chrome and iOS Safari, and a real offline open from the installed app. The plan lists these in Step 5; they cannot be run here.
+- **Student to check:** `npm run build` then `npm --prefix web run preview` and open http://localhost:4173 (with the API running). Install it, switch on airplane mode, open it again, then sign out and confirm the data is gone.
+
+## Step 6 (prepared, not deployed): switch the deploy to `web/dist`
+- **Asked:** Prepare the deploy switch from the React plan, without deploying or deleting `public/`.
+- **Claude produced:** `build:web` renamed to `build` (root `package.json`). `vercel.json` now has `buildCommand: npm run build` and `outputDirectory: web/dist`; the `/sw.js` no-cache header and manifest content-type header are unchanged (same paths in the new output). `api/index.js` serves `web/dist` when it has been built, otherwise falls back to `public/` (the only edit under `api/`, which the plan asks for).
+- **Checked:** `npm run build` succeeds; the Express server on a spare port serves the React `index.html` (hashed assets) and `/sw.js` with 200.
+- **Still to do (needs the student):** use a database other than the live one for the Vercel preview, run the full Playwright suite against the preview URL (`BASE_URL=<preview>`), check install/offline on a real phone, merge, then delete `public/js` and the old CSS.
+- **Student to check:** the preview deployment looks and behaves like the old app. Once the preview is on the new build, a deploy of `main` will switch production, so merge only when happy.
+
+## Step 6: preview checks (found a deploy bug)
+- **Asked:** Run the full Playwright suite on the Vercel preview.
+- **Claude produced:** `web/tests/vercel-bypass.setup.js` (gets a Vercel protection-bypass cookie from `VERCEL_BYPASS` in `.env` when `BASE_URL` is a `*.vercel.app` address) and a small change to `web/playwright.config.js` to use it. `.vercelignore` with `/public`.
+- **Checked:** the preview first had no `MONGODB_DB` of its own and read the live database (found with a marker-user check: a user that exists only in `sheridan_events_dev` was unknown to the preview). Fixed by adding a Preview-only `MONGODB_DB=sheridan_events_dev` in Vercel; the same check then passed. First full run on the preview: 67 pass, 2 PWA specs fail. Cause: Vercel merged the repo-root `public/` into the output, so the OLD `public/sw.js` and `public/js/` were served over the React build. `.vercelignore` stops that.
+- **Student to check:** after the new preview is built, `/sw.js` should start with Workbox code, not "// Service worker: makes Sheridan Central open offline".

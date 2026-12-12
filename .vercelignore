@@ -1,0 +1,3 @@
+# The old vanilla front-end. The deployed site is built from web/ (see vercel.json); without this,
+# Vercel copies public/sw.js and public/js over the React build.
+/public

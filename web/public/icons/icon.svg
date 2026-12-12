@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#0B3466"/>
+  <text x="256" y="320" text-anchor="middle" font-family="'Roboto Slab', Georgia, serif" font-weight="700" font-size="240" fill="#FFFFFF">SC</text>
+  <rect x="136" y="356" width="240" height="22" rx="11" fill="#1BB3D9"/>
+  <circle cx="376" cy="367" r="11" fill="#D6247A"/>
+</svg>
