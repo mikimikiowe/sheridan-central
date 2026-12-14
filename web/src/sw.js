@@ -9,6 +9,7 @@
 //     /api/me*, ...): never cached here. The worker cannot tell who is behind a token, so a copy could be shown to the next
 //     person on the device. Signed-in data is kept offline by TanStack Query in IndexedDB instead (src/state/persist.js).
 //   - Demo sign-in (X-User-Id header, local work only): still cached per user, including /api/me*, as before.
+//   - Push messages: shown as a notification; tapping one opens the event (see the push handlers below).
 //   - Everything else under /api (comments, notifications) and every
 //     POST/PUT/PATCH/DELETE: never cached, always goes to the network.
 import { clientsClaim } from 'workbox-core';
@@ -31,6 +32,31 @@ registerRoute(new NavigationRoute(createHandlerBoundToURL('/index.html'), { deny
 // Demo copies are stored per X-User-Id (see apiNetworkFirst). Notifications and anything that changes
 // data are left out on purpose.
 const CACHEABLE_API = /^\/api\/((events|sources)(\/|$)|me(\/(saves|activity|subscriptions))?\/?$)/;
+
+// ---------- Push notifications (see lib/push.js on the server) ----------
+// The server sends { title, body, url, tag }: a short line and a link, never emails or comment text.
+self.addEventListener('push', (event) => {
+    let data = {};
+    try { data = event.data ? event.data.json() : {}; } catch { data = { body: event.data?.text() }; }
+    event.waitUntil(self.registration.showNotification(data.title || 'Sheridan Central', {
+        body: data.body || '',
+        icon: '/icons/icon-192.png', badge: '/icons/icon-192.png',
+        tag: data.tag,                       // same tag = replaces the earlier one instead of piling up
+        data: { url: data.url || '/#/events' },
+    }));
+});
+
+// A tap opens the event: reuse the open app window if there is one, otherwise open a new one
+self.addEventListener('notificationclick', (event) => {
+    event.notification.close();
+    const url = new URL(event.notification.data?.url || '/#/events', self.location.origin).href;
+    event.waitUntil((async () => {
+        const windows = await clients.matchAll({ type: 'window', includeUncontrolled: true });
+        const open = windows.find(w => new URL(w.url).origin === self.location.origin);
+        if (open) { await open.focus(); if ('navigate' in open) return open.navigate(url); }
+        return clients.openWindow(url);
+    })());
+});
 
 // Remove what the old worker left behind (shell-v1, api-v1)
 self.addEventListener('activate', (event) => {

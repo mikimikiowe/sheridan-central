@@ -66,12 +66,14 @@ test('Sign in goes to Auth0 with the right request, and Create account asks for 
     expect(q.get('scope')).toContain('offline_access');
     expect(q.get('code_challenge_method')).toBe('S256'); // the safe browser flow (PKCE), no client secret
     expect(q.get('screen_hint')).toBeNull();
+    expect(q.get('prompt')).toBe('login'); // always show the form, never silently reuse an earlier half-finished attempt
 
     await page.goto('/#/saved');
     req = page.waitForRequest((r) => r.url().startsWith(`https://${HOST}/authorize`));
     await page.getByRole('button', { name: 'Create account' }).click();
     q = new URL((await req).url()).searchParams;
     expect(q.get('screen_hint')).toBe('signup');
+    expect(q.get('prompt')).toBe('login');
 });
 
 test('coming back from Auth0 with a bad code does not break the app', async ({ page }) => {

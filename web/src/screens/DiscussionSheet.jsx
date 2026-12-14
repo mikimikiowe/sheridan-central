@@ -141,6 +141,8 @@ function Sheet({ event }) {
     async function submit() {
         const value = text.trim();
         if (!value || busy) return;
+        // A brand-new real account has no name or campus yet: finish the profile first (it browses fine until now)
+        if (meData && !meData.campus) { showToast('Finish your profile first, then you can post.'); navigate('/profile'); return; }
         setBusy(true);
         try {
             if (editing) {

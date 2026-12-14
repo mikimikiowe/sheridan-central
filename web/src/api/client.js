@@ -71,3 +71,7 @@ export const markNotificationsRead = () => request('/me/notifications/read', { m
 export const getSubscriptions = () => request('/me/subscriptions');
 export const subscribe = (source) => request(`/me/subscriptions/${e(source)}`, { method: 'PUT' });
 export const unsubscribe = (source) => request(`/me/subscriptions/${e(source)}`, { method: 'DELETE' });
+export const getPushKey = () => request('/push/public-key');
+export const savePushSubscription = (subscription) => request('/me/push-subscriptions', { method: 'POST', body: JSON.stringify(subscription) });
+export const removePushSubscription = (endpoint) => request('/me/push-subscriptions', { method: 'DELETE', body: JSON.stringify({ endpoint }) });
+export const sendTestPush = () => request('/me/push-test', { method: 'POST' });

@@ -7,19 +7,23 @@ import { useUser } from '../state/UserContext.jsx';
 
 const CAMPUSES = ['Trafalgar', 'HMC', 'Davis'];
 
-// Only with real sign-in. Sits around the screens and handles the first-time cases:
+// Only with real sign-in. Handles the first-time cases:
 //   - the server says this account may not use the app (not a verified Sheridan email): a message and Sign out
 //   - a brand new account with no campus yet: a short "Finish your profile" form
-export default function ProfileGate({ children }) {
+// `only` says which of the two this wrapper handles, so a new account can still BROWSE:
+//   only="access"   around the whole app: only the "this account can't use Sheridan Central" message
+//   only="profile"  around the screens that need a profile (Saved, Activity, Profile, posting a comment): only the form
+//   (no `only`: both, in one wrapper)
+export default function ProfileGate({ children, only }) {
     const { userId, authMode } = useUser();
-    return authMode && userId ? <Gate userId={userId}>{children}</Gate> : children; // demo sign-in: nothing to check
+    return authMode && userId ? <Gate userId={userId} only={only}>{children}</Gate> : children; // demo sign-in: nothing to check
 }
 
-function Gate({ userId, children }) {
+function Gate({ userId, children, only }) {
     const { signOut } = useUser();
     const { data: me, error, isPending } = useMe();
 
-    if (error?.status === 403) {
+    if (error?.status === 403 && only !== 'profile') {
         return (
             <>
                 <PageHeader title="Sheridan Central" />
@@ -31,6 +35,7 @@ function Gate({ userId, children }) {
             </>
         );
     }
+    if (only === 'access') return children; // browsing is fine; only a refused account is stopped (above)
     // Don't show the screen underneath for a moment and then swap it for the form: wait until we know which one
     if (isPending) return <div className="message">Loading…</div>;
     if (me && !me.campus) return <FinishProfile me={me} userId={userId} />;
@@ -39,7 +44,7 @@ function Gate({ userId, children }) {
 
 function FinishProfile({ me, userId }) {
     const queryClient = useQueryClient();
-    const [name, setName] = useState(me.name === 'New student' ? '' : me.name);
+    const [name, setName] = useState(me.name === 'New student' || me.name.includes('@') ? '' : me.name);
     const [program, setProgram] = useState(me.program || '');
     const [year, setYear] = useState(me.year || '');
     const [campus, setCampus] = useState('');
@@ -62,23 +67,21 @@ function FinishProfile({ me, userId }) {
         <>
             <PageHeader title="Finish your profile" />
             <form className="settings" onSubmit={submit}>
-                <div className="welcome">
-                    <h2 className="welcome-title">Welcome to Sheridan Central</h2>
-                    <p>Signed in as <strong>{me.email}</strong>. Tell us a little about you. Your name shows on comments (you can switch to Anonymous in Settings later).</p>
-                </div>
-                <div className="card form-card">
-                    <label className="form-field"><span className="form-label">Name</span>
-                        <input className="field" value={name} maxLength={40} required autoComplete="name" onChange={(e) => setName(e.target.value)} />
+                <p className="fineprint left">Signed in as <strong>{me.email}</strong>. Your name shows on comments (you can switch to Anonymous in Settings later).</p>
+                <h3 className="group-title">About you</h3>
+                <div className="card list-card">
+                    <label className="row"><span className="row-label">Name</span>
+                        <input className="row-input" value={name} maxLength={40} required placeholder="Your name" autoComplete="name" onChange={(e) => setName(e.target.value)} />
                     </label>
-                    <label className="form-field"><span className="form-label">Program</span>
-                        <input className="field" value={program} maxLength={60} placeholder="e.g. Interaction Design" onChange={(e) => setProgram(e.target.value)} />
+                    <label className="row"><span className="row-label">Program</span>
+                        <input className="row-input" value={program} maxLength={60} placeholder="e.g. Interaction Design" onChange={(e) => setProgram(e.target.value)} />
                     </label>
-                    <label className="form-field"><span className="form-label">Year</span>
-                        <input className="field" value={year} maxLength={30} placeholder="e.g. 2nd year" onChange={(e) => setYear(e.target.value)} />
+                    <label className="row"><span className="row-label">Year</span>
+                        <input className="row-input" value={year} maxLength={30} placeholder="e.g. 2nd year" onChange={(e) => setYear(e.target.value)} />
                     </label>
-                    <label className="form-field"><span className="form-label">Campus</span>
-                        <select className="field select" value={campus} required onChange={(e) => setCampus(e.target.value)}>
-                            <option value="" disabled>Choose your campus</option>
+                    <label className="row"><span className="row-label">Campus</span>
+                        <select className="row-input" value={campus} required onChange={(e) => setCampus(e.target.value)}>
+                            <option value="" disabled>Choose…</option>
                             {CAMPUSES.map(c => <option key={c} value={c}>{c}</option>)}
                         </select>
                     </label>

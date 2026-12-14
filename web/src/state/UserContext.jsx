@@ -1,3 +1,4 @@
+import { turnOffPush } from '../lib/pushDevice.js';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuth0 } from '@auth0/auth0-react';
@@ -47,6 +48,7 @@ function DemoUserProvider({ children }) {
     }, [queryClient]);
 
     const signOut = useCallback(async () => {
+        await turnOffPush().catch(() => {}); // this device must stop receiving the signed-out person's notifications (needs the sign-in still in place)
         setApiUserId(null); writeStorage('userId', '');
         queryClient.clear(); clearFilters(); resetNav();
         setUserId(null);
@@ -77,10 +79,13 @@ function AuthUserProvider({ children }) {
 
     const login = useCallback(({ signup = false } = {}) => loginWithRedirect({
         appState: { returnTo: window.location.hash.slice(1) || '/events' }, // come back to the same screen
-        authorizationParams: signup ? { screen_hint: 'signup' } : {},
+        // prompt: 'login' always shows the form. Without it Auth0 can silently reuse a half-finished earlier attempt
+        // (for example a refused Gmail login) and bounce the person straight back with the same error.
+        authorizationParams: { prompt: 'login', ...(signup ? { screen_hint: 'signup' } : {}) },
     }), [loginWithRedirect]);
 
     const signOut = useCallback(async () => {
+        await turnOffPush().catch(() => {}); // same: stop pushes to this device before the token goes away
         queryClient.clear(); clearFilters(); resetNav();
         await Promise.all([clearApiCaches(), wipePersisted()]);
         await logout({ logoutParams: { returnTo: window.location.origin } });

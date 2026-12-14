@@ -6,6 +6,7 @@ import { commentsRouter } from '../lib/comments.js';
 import { savesRouter } from '../lib/saves.js';
 import { meRouter } from '../lib/me.js';
 import { activityRouter } from '../lib/activity.js';
+import { pushRouter } from '../lib/push.js';
 import { currentUser, checkJwt } from '../lib/auth.js';
 import { getDb } from '../lib/db.js';
 import { enrichEvents, withDerivedFields } from '../lib/enrich.js';
@@ -338,6 +339,7 @@ const isPast = e => (e.end_date || e.start_date) < today();
 app.use('/api', savesRouter({ allEvents: () => loadData().events, isPast }));
 app.use('/api', meRouter({ allEvents: () => loadData().events, isPast }));
 app.use('/api', activityRouter({ allEvents: () => loadData().events, isPast, todayIso: today }));
+app.use('/api', pushRouter({ loadData, upcoming: loadEvents, isPast }));
 
 // Keep this after the other /api/events/... routes so it doesn't swallow them
 app.get('/api/events/:id', async (req, res) => {

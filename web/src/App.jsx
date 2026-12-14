@@ -24,6 +24,9 @@ function Entry() {
     return <Navigate to={loginReturn.to || '/events'} replace />;
 }
 
+// New accounts can browse, but screens that need a profile first ask them to finish it (posting a comment does too: see DiscussionSheet)
+const Needs = ({ children }) => <ProfileGate only="profile">{children}</ProfileGate>;
+
 // The frame around every screen: the page area, the tab bar and the layer for the sheet / panels.
 function Layout() {
     const { userId, canBrowse, ready } = useUser();
@@ -57,18 +60,18 @@ function Layout() {
         <div className="frame">
             <main id="app" aria-live="polite">
                 {!ready ? <div className="message">Loading…</div> : userId || canBrowse ? (
-                    <ProfileGate>
+                    <ProfileGate only="access">
                         <Routes>
                             <Route path="/" element={<Entry />} />
                             <Route path="/events" element={<Feed />} />
                             <Route path="/event/:id" element={<Detail />}>
                                 <Route path="discussion" element={<DiscussionSheet />} />
                             </Route>
-                            <Route path="/saved" element={<RequireSignIn title="Saved events" what="see your saved events"><Saved /></RequireSignIn>} />
-                            <Route path="/activity" element={<RequireSignIn title="My Activity" what="see your activity"><Activity /></RequireSignIn>} />
-                            <Route path="/profile" element={<RequireSignIn title="Profile" what="see your profile"><Profile /></RequireSignIn>} />
-                            <Route path="/profile/settings" element={<RequireSignIn title="Account settings" what="change your settings"><Settings /></RequireSignIn>} />
-                            <Route path="/profile/subscribed" element={<RequireSignIn title="Subscribed" what="manage your subscriptions"><Subscribed /></RequireSignIn>} />
+                            <Route path="/saved" element={<RequireSignIn title="Saved events" what="see your saved events"><Needs><Saved /></Needs></RequireSignIn>} />
+                            <Route path="/activity" element={<RequireSignIn title="My Activity" what="see your activity"><Needs><Activity /></Needs></RequireSignIn>} />
+                            <Route path="/profile" element={<RequireSignIn title="Profile" what="see your profile"><Needs><Profile /></Needs></RequireSignIn>} />
+                            <Route path="/profile/settings" element={<RequireSignIn title="Account settings" what="change your settings"><Needs><Settings /></Needs></RequireSignIn>} />
+                            <Route path="/profile/subscribed" element={<RequireSignIn title="Subscribed" what="manage your subscriptions"><Needs><Subscribed /></Needs></RequireSignIn>} />
                             <Route path="*" element={<Navigate to="/events" replace />} />
                         </Routes>
                     </ProfileGate>
