@@ -33,19 +33,21 @@ export default function NotificationsPanel({ onClose }) {
 
     function Row({ item }) {
         const reminder = item.type === 'reminder';
+        const fresh = item.type === 'new_event';
+        const plain = reminder || fresh; // no person behind it: show a calendar icon
         return (
             <button className={`notif-row${item.unread ? ' unread' : ''}`} type="button"
-                onClick={() => go(`/event/${encodeURIComponent(item.event_id)}${reminder ? '' : '/discussion'}`)}>
-                {reminder
+                onClick={() => go(`/event/${encodeURIComponent(item.event_id)}${plain ? '' : '/discussion'}`)}>
+                {plain
                     ? <span className="avatar big cal"><Icon name="calendar" /></span>
                     : <span className="avatar big" style={{ background: item.actor.avatar_color }}>{item.actor.initials}</span>}
                 <span className="notif-text">
                     <span className="notif-line">
-                        {reminder
-                            ? <><strong>{item.event_title}</strong>{` ${item.when}`}</>
+                        {reminder ? <><strong>{item.event_title}</strong>{` ${item.when}`}</>
+                            : fresh ? <><strong>{item.group}</strong>{` posted ${item.event_title}`}</>
                             : <><strong>{item.actor.name}</strong>{item.type === 'reply' ? ' replied to your comment' : ` commented in ${item.event_title}`}</>}
                     </span>
-                    <span className="notif-sub">{reminder ? 'Reminder' : relativeTime(item.created_at)}</span>
+                    <span className="notif-sub">{reminder ? 'Reminder' : fresh ? `New event · ${relativeTime(item.created_at)}` : relativeTime(item.created_at)}</span>
                 </span>
                 {item.unread && <span className="unread-dot" aria-label="Unread" />}
             </button>

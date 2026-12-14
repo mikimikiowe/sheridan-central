@@ -60,3 +60,34 @@ test('a finished profile goes straight to the app', async () => {
     renderGate();
     expect(await screen.findByText('the app')).toBeInTheDocument();
 });
+
+test('the Finish your profile form does not prefill an email address as the name', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(() => json(200, { user_id: 'u_new', name: 'sam@sheridancollege.ca', campus: null, program: '', year: '', email: 'sam@sheridancollege.ca' }));
+    renderGate();
+    expect(await screen.findByRole('heading', { name: 'Finish your profile' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Name')).toHaveValue('');
+});
+
+test('a new account can still browse: the form only stops the screens that need a profile', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(() => json(200, { user_id: 'u_new', name: 'New student', campus: null, program: '', year: '', email: 'sam@sheridancollege.ca' }));
+    const view = (only) => render(
+        <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+            <MemoryRouter><UserProvider><ToastProvider><ProfileGate only={only}><p>the screen</p></ProfileGate></ToastProvider></UserProvider></MemoryRouter>
+        </QueryClientProvider>,
+    );
+    const browsing = view('access');
+    expect(await screen.findByText('the screen')).toBeInTheDocument();      // Events: no form in the way
+    browsing.unmount();
+    view('profile');
+    expect(await screen.findByRole('heading', { name: 'Finish your profile' })).toBeInTheDocument(); // Saved, Profile...: the form
+});
+
+test('a refused account is still stopped everywhere, even when it is only browsing', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(() => json(403, { error: 'Sheridan Central is for Sheridan email accounts.' }));
+    render(
+        <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+            <MemoryRouter><UserProvider><ToastProvider><ProfileGate only="access"><p>the screen</p></ProfileGate></ToastProvider></UserProvider></MemoryRouter>
+        </QueryClientProvider>,
+    );
+    expect(await screen.findByRole('heading', { name: "This account can't use Sheridan Central" })).toBeInTheDocument();
+});

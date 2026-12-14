@@ -36,10 +36,10 @@ test('a locked screen shows Sign in and Create account, and returns to the same 
     expect(screen.queryByText('Choose a demo student')).not.toBeInTheDocument(); // no demo picker with real sign-in
 
     await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
-    expect(auth0.loginWithRedirect).toHaveBeenLastCalledWith({ appState: { returnTo: '/saved' }, authorizationParams: {} });
+    expect(auth0.loginWithRedirect).toHaveBeenLastCalledWith({ appState: { returnTo: '/saved' }, authorizationParams: { prompt: 'login' } });
 
     await userEvent.click(screen.getByRole('button', { name: 'Create account' }));
-    expect(auth0.loginWithRedirect).toHaveBeenLastCalledWith({ appState: { returnTo: '/saved' }, authorizationParams: { screen_hint: 'signup' } });
+    expect(auth0.loginWithRedirect).toHaveBeenLastCalledWith({ appState: { returnTo: '/saved' }, authorizationParams: { prompt: 'login', screen_hint: 'signup' } });
 });
 
 test('signed in, the screen is shown', () => {

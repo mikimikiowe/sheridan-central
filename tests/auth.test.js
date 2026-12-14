@@ -119,3 +119,10 @@ test('CORS stays open until APP_ORIGIN is set, then only that origin', async () 
     assert.match(r.headers['access-control-allow-headers'], /Authorization/);
     delete process.env.APP_ORIGIN;
 });
+
+test('an email address is never kept as the display name (Auth0 fills name with the email for password accounts)', async () => {
+    const t = good({ [NS + 'name']: 'sam@sheridancollege.ca', sub: 'auth0|emailname' });
+    const me = await request(app).get('/api/me').set('Authorization', `Bearer ${t}`);
+    assert.equal(me.status, 200);
+    assert.equal(me.body.name, 'New student');
+});
