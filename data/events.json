@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "last_updated": "2026-12-22T17:55:32+00:00",
-  "generated_at": "2026-12-22T17:55:32+00:00",
+  "last_updated": "2026-12-23T17:49:44+00:00",
+  "generated_at": "2026-12-23T17:49:44+00:00",
   "sources": {
     "ssu": {
       "name": "SSU",
       "source_url": "https://www.thessu.ca/events",
-      "last_attempt": "2026-12-22T17:55:32+00:00",
-      "last_success": "2026-12-22T17:55:32+00:00",
+      "last_attempt": "2026-12-23T17:49:44+00:00",
+      "last_success": "2026-12-23T17:49:44+00:00",
       "status": "ok",
       "error": null,
       "count": 13
@@ -15,8 +15,8 @@
     "clubs": {
       "name": "Sheridan Clubs",
       "source_url": "https://sheridancollege.campuslabs.ca/engage/events",
-      "last_attempt": "2026-12-22T17:55:32+00:00",
-      "last_success": "2026-12-22T17:55:32+00:00",
+      "last_attempt": "2026-12-23T17:49:44+00:00",
+      "last_success": "2026-12-23T17:49:44+00:00",
       "status": "ok",
       "error": null,
       "count": 1
@@ -24,17 +24,17 @@
     "edge": {
       "name": "EDGE",
       "source_url": "https://www.eventbrite.ca/o/edge-13162231152",
-      "last_attempt": "2026-12-22T17:55:32+00:00",
-      "last_success": "2026-12-22T17:55:32+00:00",
+      "last_attempt": "2026-12-23T17:49:44+00:00",
+      "last_success": "2026-12-23T17:49:44+00:00",
       "status": "ok",
       "error": null,
-      "count": 0
+      "count": 1
     },
     "sheridan": {
       "name": "Sheridan College",
       "source_url": "https://www.sheridancollege.ca/events",
-      "last_attempt": "2026-12-22T17:55:32+00:00",
-      "last_success": "2026-12-22T17:55:32+00:00",
+      "last_attempt": "2026-12-23T17:49:44+00:00",
+      "last_success": "2026-12-23T17:49:44+00:00",
       "status": "ok",
       "error": null,
       "count": 4
@@ -42,8 +42,8 @@
     "theatre": {
       "name": "Theatre Sheridan",
       "source_url": "https://www.sheridancollege.ca/theatre/whats-on",
-      "last_attempt": "2026-12-22T17:55:32+00:00",
-      "last_success": "2026-12-22T17:55:32+00:00",
+      "last_attempt": "2026-12-23T17:49:44+00:00",
+      "last_success": "2026-12-23T17:49:44+00:00",
       "status": "ok",
       "error": null,
       "count": 4
@@ -51,14 +51,14 @@
     "radio": {
       "name": "SheridanLife Radio",
       "source_url": "https://www.sheridanliferadio.ca/events",
-      "last_attempt": "2026-12-22T17:55:32+00:00",
-      "last_success": "2026-12-22T17:55:32+00:00",
+      "last_attempt": "2026-12-23T17:49:44+00:00",
+      "last_success": "2026-12-23T17:49:44+00:00",
       "status": "ok",
       "error": null,
       "count": 4
     }
   },
-  "count": 26,
+  "count": 27,
   "events": [
     {
       "id": "sheridan-navigating-osap-winter",
@@ -1158,6 +1158,56 @@
       "time": null,
       "venue": "Studio Theatre",
       "time_24h": null
+    },
+    {
+      "id": "edge-thrive-sheridan-edges-signature-entrepreneurship-program-winter27-tickets-2007726840025",
+      "source": "edge",
+      "source_name": "EDGE",
+      "source_url": "https://www.eventbrite.ca/o/edge-13162231152",
+      "start_date": "2027-02-08",
+      "end_date": "2027-03-25",
+      "title": "Thrive - Sheridan EDGE's Signature Entrepreneurship Program (Winter'27)",
+      "url": "https://www.eventbrite.ca/e/thrive-sheridan-edges-signature-entrepreneurship-program-winter27-tickets-2007726840025",
+      "image_url": "https://img.evbuc.com/https%3A%2F%2Fcdn.evbuc.com%2Fimages%2F43183648%2F205732746396%2F2%2Foriginal.jpg?w=2000&auto=format%2Ccompress&q=75&sharp=10&s=e366440bdb1e4ff156d05ef5eabe3989",
+      "list_date_box": {
+        "month": "Feb",
+        "day": "8"
+      },
+      "excerpt": "Sheridan EDGE’s signature program for Sheridan students to develop venture ideas through 1:1 mentorship sessions with experienced mentors.",
+      "last_occurrence_ends_at": "2027-03-25T22:00:00+00:00",
+      "occurrences": [
+        {
+          "date": "2027-02-08",
+          "date_text": "Monday, February 8, 2027",
+          "time_12h": "9:00 AM",
+          "time_24h": "09:00"
+        }
+      ],
+      "address": {
+        "venue": "Online",
+        "lines": [
+          "Online"
+        ],
+        "map_url": null
+      },
+      "categories": [
+        "FREE",
+        "Online"
+      ],
+      "tags": [],
+      "google_calendar_url": "http://www.google.com/calendar/event?action=TEMPLATE&text=Thrive%20-%20Sheridan%20EDGE%27s%20Signature%20Entrepreneurship%20Program%20%28Winter%2727%29&dates=20270208T140000Z/20270325T220000Z&location=Online",
+      "ics_url": null,
+      "description": "Sheridan EDGE’s signature program for Sheridan students to develop venture ideas through 1:1 mentorship sessions with experienced mentors.",
+      "eventbrite_id": "2007726840025",
+      "is_online": true,
+      "is_cancelled": false,
+      "price": "Free",
+      "sales_status": "",
+      "month": "Feb",
+      "day": "8",
+      "time": "9:00 AM",
+      "venue": "Online",
+      "time_24h": "09:00"
     },
     {
       "id": "ssu-ssu-presents-raptors-night-out-toronto-raptors-vs-portland-trail-blazers-off-campus-2027",
